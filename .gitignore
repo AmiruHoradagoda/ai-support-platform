@@ -12,6 +12,9 @@ next-env.d.ts
 .eslintcache
 .prettiercache
 
+# Generated Prisma client (output configured in apps/api/prisma/schema.prisma)
+/apps/api/src/generated/prisma/
+
 # Test coverage
 coverage/
 .nyc_output/
@@ -38,3 +41,4 @@ Desktop.ini
 *.swp
 *.swo
 *~
+
