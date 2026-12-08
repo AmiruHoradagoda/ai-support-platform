@@ -17,11 +17,14 @@
     "test:watch": "npm run test -- --watch",
     "test:cov": "npm run test -- --coverage",
     "test:debug": "node --experimental-vm-modules --inspect-brk ../../node_modules/jest/bin/jest.js --runInBand",
-    "test:e2e": "npm run test -- --config ./test/jest-e2e.json",
+    "test:e2e": "npm run test -- --config ./test/jest-e2e.json --runInBand && npm run test:auth-runtime",
     "db:migrate": "node scripts/check-migration-target.cjs && prisma migrate deploy",
     "auth:schema": "auth generate --config auth.schema.ts",
     "test:auth-config": "node -r ts-node/register --test test/auth-config.test.cjs",
-    "test:db-integrity": "node --test test/prisma-integrity.test.cjs"
+    "test:db-integrity": "node --test test/prisma-integrity.test.cjs",
+    "test:auth-runtime": "node --test test/auth-runtime.test.cjs",
+    "lint:check": "eslint \"{src,apps,libs,test}/**/*.ts\" auth.schema.ts prisma.config.ts",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" \"test/*.cjs\" \"scripts/*.cjs\" auth.schema.ts prisma.config.ts --ignore-path .prettierignore"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

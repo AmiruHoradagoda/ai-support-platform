@@ -169,7 +169,7 @@ cd ../..
 
 The migration script verifies the isolated local target before running Prisma. Do not run this migration history against the original database: the already-applied historical adoption migration drops the original users table. Its checksum is preserved; a subsequent correction restores the physical `users` table name and adds integrity constraints in the isolated database. No reset is required.
 
-Step 2.2B prepares configuration and schema only. The legacy registration implementation still references removed Prisma fields and does not build until Step 2.2C replaces it. The startup instructions below become usable after that integration.
+Step 2.2C mounts Better Auth inside NestJS using the existing PrismaService. The backend build and start commands below use the runtime integration.
 
 ### 5. Start the Application
 
@@ -231,9 +231,9 @@ End-to-end tests may require a running local PostgreSQL database. Test results a
 
 ## Better Auth Configuration (Step 2.2B)
 
-`src/auth/auth.config.ts` exports a factory using the caller-owned Prisma client. `auth.schema.ts` is a CLI-only entry point; no NestJS handler, guards, or frontend integration is installed yet.
+`src/auth/auth.config.ts` exports the shared policy factory. `auth.schema.ts` remains a CLI-only entry point. Runtime integration is described below.
 
-*   Email/password: 15?128 characters, Argon2id (memory 19456 KiB, time 2, parallelism 1), no automatic sign-in. Email verification delivery is deferred for local development.
+*   Email/password: 15-128 characters, Argon2id (memory 19456 KiB, time 2, parallelism 1), no automatic sign-in. Email verification delivery is deferred for local development.
 *   Server-controlled `role` and `active`: public creation always uses CUSTOMER/true; public updates cannot change them. PostgreSQL independently enforces the three allowed role values with `users_role_check`.
 *   Sessions: PostgreSQL, fixed 24 hours, refresh disabled, cookie cache disabled, UUID IDs, `ai-support` cookie prefix.
 *   Explicit trusted backend/frontend origins; required secret; HTTPS origins in production; enabled in-memory rate limiting for one development instance.
@@ -252,6 +252,80 @@ npm run test:db-integrity
 The pinned `auth` CLI matches Better Auth 1.7.30. The older `@better-auth/cli` package is deprecated. Generated output is a comparison aid: retain application mappings, indexes, and CHECK-constraint migrations. The integrity test only accepts the isolated database and rolls back all test rows.
 
 **Existing database finding:** At review time, `ai_support` already recorded the adoption migration as applied on 2026-12-07 and contained `user` instead of `users`. This work does not modify that database or restore previously removed users. Recovery of historical users requires an existing backup. The original and adoption migration files remain unchanged.
+
+## Better Auth Runtime (Step 2.2C)
+
+The installed community integration `@thallesp/nestjs-better-auth@2.8.0` supports `forRootAsync`. AuthModule injects the existing NestJS-managed PrismaService into `createAuth`, creating one Better Auth instance per application without a second runtime client or pool. PrismaService retains connection and shutdown ownership. No dependency upgrade or ESM conversion was needed; the installed Node 24, TypeScript NodeNext/CommonJS, NestJS 11 and Jest setup were validated together.
+
+```mermaid
+flowchart LR
+    Browser -->|/api/auth/* raw body| Bridge[Better Auth NestJS integration]
+    Bridge --> Auth[Shared Better Auth instance]
+    Auth --> Prisma[Injected PrismaService]
+    Browser -->|/users/me| Guard[Global session guard]
+    Guard --> Users[Current active-account check and safe projection]
+    Users --> Prisma
+    Prisma --> DB[(ai_support_better_auth)]
+```
+
+Bootstrap disables Nest's default body parser. The integration supplies JSON and URL-encoded parsing for ordinary routes while leaving auth request streams untouched. `configureApplication` installs the shared ValidationPipe, redacted exception responses and shutdown hooks. CORS allows credentials only for the explicit backend/frontend trusted origins. Keep `BETTER_AUTH_URL=http://localhost:3001`, `FRONTEND_URL=http://localhost:3000`, `NODE_ENV=development` and `PORT=3001` for local development; the existing .env.example documents every required value. HTTPS origins are required in production, where public registration is disabled.
+
+### HTTP contract
+
+| Method | Endpoint | Behavior |
+| --- | --- | --- |
+| POST | /api/auth/sign-up/email | Creates User and credential Account; returns a user and null token; no signed-in session |
+| POST | /api/auth/sign-in/email | Verifies credentials and current active status; persists a session and sets its signed cookie |
+| GET | /api/auth/get-session | Reads a valid cookie and persisted session; invalid/expired/revoked sessions return null |
+| POST | /api/auth/sign-out | Deletes the persisted session and clears its cookie; send an empty JSON object |
+| GET | /users/me | Requires a session; returns only id, name, email, role and current active status |
+| GET | /, /health, /health/ready | Explicitly public routes; readiness checks the database |
+
+Registration body:
+
+```json
+{"name":"Example Customer","email":"customer@example.com","password":"ExamplePassword123!"}
+```
+
+Login body:
+
+```json
+{"email":"customer@example.com","password":"ExamplePassword123!"}
+```
+
+Use an allowed Origin header on browser-style writes and retain the issued cookies. Better Auth 1.7.30 returns a generic 200 response for duplicate sign-up with this policy to prevent email enumeration; no extra User or Account is created. Its built-in login response includes a token; the custom /users/me endpoint never exposes tokens or credential data. The obsolete /auth/register endpoint was removed.
+
+### Session and account boundaries
+
+Sessions expire 24 hours after creation with no automatic refresh or cookie cache. The `ai-support.session_token` cookie is HttpOnly, SameSite=Lax and Path=/; Secure is enabled for HTTPS and intentionally absent on HTTP localhost. Logout invalidates the database session immediately. Invalid, expired and revoked cookies cannot access protected routes.
+
+The integration's global guard protects routes by default. Explicit AllowAnonymous decorators preserve public root and health routes. A session-create database hook rejects inactive or missing users. UsersService separately reads current account state before returning /users/me, so disabling an account also blocks reuse of an older session. Full RBAC and staff/session-revocation workflows remain deferred.
+
+Role and active are server-controlled on both public registration and profile updates. Auth CSRF and origin checks remain explicitly enabled, including under NODE_ENV=test. Future business write endpoints need their own CSRF protection; the auth integration does not provide it for arbitrary controllers. In-memory rate limiting suits one development process. Proxy deployment must establish trusted client-IP forwarding and a shared limiter before scaling. Auth/ORM error payload logging is disabled/redacted to keep credentials and session data out of logs; operational diagnostics should later use a structured redaction policy.
+
+### Build, run and test
+
+From the repository root:
+
+```bash
+npm run build --workspace=apps/api
+npm run start:prod --workspace=apps/api
+```
+
+Prisma generation and the reviewed migrations must already be current. The build includes only src and emits dist/main.js; CLI/schema-generation files are excluded from the runtime build. Development watch mode remains available through `npm run start:dev --workspace=apps/api`.
+
+```bash
+npm run test --workspace=apps/api -- --runInBand
+npm run test:e2e --workspace=apps/api
+npm run test:auth-config --workspace=apps/api
+npm run test:db-integrity --workspace=apps/api
+npm run lint:check --workspace=apps/api
+npm run format:check --workspace=apps/api
+```
+
+The e2e script runs both existing Jest HTTP tests and the database-backed auth contract. Auth e2e accepts only local ai_support_better_auth. It injects an interactive transaction client into the real AppModule, wraps nested auth transactions with savepoints, and unconditionally rolls back all synthetic records. Before/after table counts verify cleanup. No migrations, resets, truncation, schema deletion or committed test-account cleanup run. The ordinary parsing probe exists only in tests. Synthetic forwarded IPs keep independent rate-limit cases separate; the rate-limit test deliberately reuses one IP. Security policy is not disabled for testing. Do not run this suite concurrently with application writers, since its count comparison assumes a stable database.
+
+See [ADR-001](docs/adr/ADR-001-better-auth.md) for the integration decision. Frontend authentication, production deployment, full RBAC, OAuth, MFA and password-reset delivery remain outside this milestone.
 
 ## Development Roadmap
 

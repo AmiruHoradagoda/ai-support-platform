@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth';
+import { APIError } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import * as argon2 from 'argon2';
 import type { PrismaClient } from '../generated/prisma/client';
@@ -36,6 +37,12 @@ export function createAuth(
   prisma: PrismaClient,
   environment: NodeJS.ProcessEnv = process.env,
 ) {
+  if (
+    environment.NODE_ENV &&
+    !['development', 'test', 'production'].includes(environment.NODE_ENV)
+  ) {
+    throw new Error('NODE_ENV must be development, test, or production');
+  }
   const baseURL = requiredOrigin(environment, 'BETTER_AUTH_URL');
   const frontendOrigin = requiredOrigin(environment, 'FRONTEND_URL');
   const secret = environment.BETTER_AUTH_SECRET;
@@ -49,11 +56,16 @@ export function createAuth(
     );
   }
 
-  return betterAuth({
+  const auth = betterAuth({
     appName: 'AI Support Platform',
     baseURL,
     basePath: '/api/auth',
     secret,
+    // ORM errors may contain query arguments; do not log auth payloads.
+    logger: { disabled: true },
+    // Let the outer handler redact unexpected errors before better-call logs
+    // them. Normal Better Auth APIError responses keep their own status/body.
+    onAPIError: { throw: true },
     database: prismaAdapter(prisma, {
       provider: 'postgresql',
       transaction: true,
@@ -61,6 +73,7 @@ export function createAuth(
     trustedOrigins: [baseURL, frontendOrigin],
     emailAndPassword: {
       enabled: true,
+      disableSignUp: environment.NODE_ENV === 'production',
       autoSignIn: false,
       // Verification delivery is deferred for local development.
       requireEmailVerification: false,
@@ -99,9 +112,48 @@ export function createAuth(
       cookieCache: { enabled: false },
     },
     advanced: {
+      // Better Auth otherwise skips these checks under NODE_ENV=test.
+      // HTTP tests exercise the same origin/CSRF policy as the application.
+      disableCSRFCheck: false,
+      disableOriginCheck: false,
       database: { generateId: 'uuid' },
       cookiePrefix: 'ai-support',
     },
     rateLimit: { enabled: true, storage: 'memory' },
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => {
+            const user = await prisma.user.findUnique({
+              where: { id: session.userId },
+              select: { active: true },
+            });
+            if (!user?.active) {
+              throw new APIError('UNAUTHORIZED', {
+                message: 'Unable to create an authenticated session',
+              });
+            }
+          },
+        },
+      },
+    },
   });
+
+  const handler = auth.handler;
+  auth.handler = async (request) => {
+    try {
+      return await handler(request);
+    } catch {
+      return Response.json(
+        {
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Authentication request failed',
+        },
+        { status: 500 },
+      );
+    }
+  };
+  return auth;
 }
+
+export type ApplicationAuth = ReturnType<typeof createAuth>;

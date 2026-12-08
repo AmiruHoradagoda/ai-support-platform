@@ -12,6 +12,10 @@ const environment = {
 };
 
 test('rejects missing or unsafe auth environment without revealing its value', () => {
+  assert.throws(
+    () => createAuth({}, { ...environment, NODE_ENV: 'invalid' }),
+    /NODE_ENV/,
+  );
   for (const key of ['BETTER_AUTH_URL', 'FRONTEND_URL', 'BETTER_AUTH_SECRET']) {
     assert.throws(
       () => createAuth({}, { ...environment, [key]: '' }),
@@ -44,6 +48,39 @@ test('rejects missing or unsafe auth environment without revealing its value', (
       ),
     /BETTER_AUTH_SECRET/,
   );
+});
+
+test('production registration stays disabled and session cookies require HTTPS', async () => {
+  const auth = createAuth(
+    { $transaction: async (callback) => callback({}) },
+    {
+      ...environment,
+      NODE_ENV: 'production',
+      BETTER_AUTH_URL: 'https://api.example.com',
+      FRONTEND_URL: 'https://app.example.com',
+    },
+  );
+  const context = await auth.$context;
+  assert.equal(context.options.emailAndPassword.disableSignUp, true);
+  assert.equal(context.authCookies.sessionToken.attributes.secure, true);
+  assert.equal(context.authCookies.sessionToken.attributes.httpOnly, true);
+  assert.equal(context.options.advanced.disableCSRFCheck, false);
+  assert.equal(context.options.advanced.disableOriginCheck, false);
+  const response = await auth.handler(
+    new Request('https://api.example.com/api/auth/sign-up/email', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://app.example.com',
+      },
+      body: JSON.stringify({
+        name: 'Customer',
+        email: 'customer@example.com',
+        password: 'ExamplePassword123!',
+      }),
+    }),
+  );
+  assert.equal(response.status, 400);
 });
 
 test('public registration overrides privilege injection and profile updates cannot change it', () => {
@@ -101,4 +138,44 @@ test('uses database sessions with fixed 24 hour expiry and explicit security pol
     environment.BETTER_AUTH_URL,
     environment.FRONTEND_URL,
   ]);
+});
+
+test('unexpected authentication errors are redacted without logging their payload', async () => {
+  const marker = 'synthetic-sensitive-query-argument';
+  const auth = createAuth(
+    {
+      $transaction: async () => {
+        throw new Error(marker);
+      },
+    },
+    environment,
+  );
+  const messages = [];
+  const originalError = console.error;
+  console.error = (...args) => messages.push(args.join(' '));
+  let response;
+  try {
+    response = await auth.handler(
+      new Request('http://localhost:3001/api/auth/sign-up/email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: environment.FRONTEND_URL,
+        },
+        body: JSON.stringify({
+          name: 'Customer',
+          email: 'customer@example.com',
+          password: 'ExamplePassword123!',
+        }),
+      }),
+    );
+  } finally {
+    console.error = originalError;
+  }
+  assert.equal(response.status, 500);
+  assert.deepEqual(await response.json(), {
+    code: 'INTERNAL_SERVER_ERROR',
+    message: 'Authentication request failed',
+  });
+  assert.ok(!messages.join(' ').includes(marker));
 });
