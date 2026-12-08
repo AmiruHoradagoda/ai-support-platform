@@ -54,7 +54,7 @@ Small support teams often spend significant time manually reviewing, categorizin
 | Backend | Node.js, NestJS, TypeScript |
 | Database | PostgreSQL |
 | ORM | Prisma ORM 7 |
-| Authentication (planned) | JWT, HttpOnly cookies, RBAC |
+| Authentication | Better Auth, PostgreSQL-backed sessions, HttpOnly cookies; RBAC planned |
 | Job queue (planned) | Redis, BullMQ |
 | AI integration (planned) | Hosted LLM API, structured output validation |
 | Testing | Jest, Supertest; Playwright and k6 planned |
@@ -119,7 +119,7 @@ A background worker, shared packages, infrastructure configuration, and project 
 
 ### Prerequisites
 
-- Node.js 22.12+ (Node.js 24 LTS recommended)
+- Node.js 22.22.1+ or 24 LTS (24 LTS recommended; installed validation: 24.21.0)
 - npm
 - Git
 - PostgreSQL installed and running locally
@@ -137,44 +137,39 @@ npm install
 
 ### 2. Configure PostgreSQL
 
-Using pgAdmin or `psql`, connect as a PostgreSQL administrator and create a dedicated development user and two databases. Replace the example password with your own. Skip creation of resources that already exist.
+Preserve the original `ai_support` and `ai_support_shadow` databases. Better Auth development uses a separate pair. Create them only if they do not already exist, with your existing development database owner:
 
-```sql
-CREATE USER support_user WITH PASSWORD 'replace_with_local_password';
-CREATE DATABASE ai_support OWNER support_user;
-CREATE DATABASE ai_support_shadow OWNER support_user;
+```
+CREATE DATABASE ai_support_better_auth OWNER support_user;
+CREATE DATABASE ai_support_ba_shadow OWNER support_user;
 ```
 
-The shadow database is used by Prisma Migrate during development. It must be separate from the application database because migration commands may reset it.
+The shadow database must remain separate: Prisma development commands may reset it.
 
 ### 3. Configure Environment Variables
 
-Create `apps/api/.env`:
-
-```env
-PORT=3001
-DATABASE_URL="postgresql://support_user:YOUR_PASSWORD@localhost:5432/ai_support?schema=public"
-SHADOW_DATABASE_URL="postgresql://support_user:YOUR_PASSWORD@localhost:5432/ai_support_shadow?schema=public"
-```
+Copy `apps/api/.env.example` to `apps/api/.env` and replace its placeholders. Keep the isolated database names. URL-encode reserved characters in database passwords. Generate a random `BETTER_AUTH_SECRET` of at least 32 characters; never commit it. Configure explicit backend and frontend origins using `BETTER_AUTH_URL` and `FRONTEND_URL`.
 
 Create `apps/web/.env.local`:
 
-```env
+```
 API_BASE_URL=http://localhost:3001
 ```
 
-Replace `YOUR_PASSWORD` with your actual local database password (URL-encode reserved characters if necessary). Never commit real credentials or `.env` files. Use `.env.example` files to document configuration.
-
 ### 4. Apply Database Migrations
 
-Run from the repository root:
+Inspect pending SQL before applying migrations. From the repository root:
 
-```bash
+```
+npm run db:migrate --workspace=apps/api
 cd apps/api
-npx prisma migrate dev
 npx prisma generate
 cd ../..
 ```
+
+The migration script verifies the isolated local target before running Prisma. Do not run this migration history against the original database: the already-applied historical adoption migration drops the original users table. Its checksum is preserved; a subsequent correction restores the physical `users` table name and adds integrity constraints in the isolated database. No reset is required.
+
+Step 2.2B prepares configuration and schema only. The legacy registration implementation still references removed Prisma fields and does not build until Step 2.2C replaces it. The startup instructions below become usable after that integration.
 
 ### 5. Start the Application
 
@@ -207,7 +202,7 @@ Run Prisma CLI commands from `apps/api`.
 | --- | --- |
 | `npx prisma validate` | Validate the Prisma schema |
 | `npx prisma migrate status` | Check migration status |
-| `npx prisma migrate dev --name <name>` | Create and apply a development migration |
+| `npm run db:migrate` | Verify the isolated target and apply reviewed migrations |
 | `npx prisma generate` | Generate Prisma Client |
 | `npx prisma studio` | Inspect database records |
 
@@ -233,6 +228,30 @@ npm run build --workspace=apps/web
 ```
 
 End-to-end tests may require a running local PostgreSQL database. Test results and performance measurements will be documented after verification.
+
+## Better Auth Configuration (Step 2.2B)
+
+`src/auth/auth.config.ts` exports a factory using the caller-owned Prisma client. `auth.schema.ts` is a CLI-only entry point; no NestJS handler, guards, or frontend integration is installed yet.
+
+*   Email/password: 15?128 characters, Argon2id (memory 19456 KiB, time 2, parallelism 1), no automatic sign-in. Email verification delivery is deferred for local development.
+*   Server-controlled `role` and `active`: public creation always uses CUSTOMER/true; public updates cannot change them. PostgreSQL independently enforces the three allowed role values with `users_role_check`.
+*   Sessions: PostgreSQL, fixed 24 hours, refresh disabled, cookie cache disabled, UUID IDs, `ai-support` cookie prefix.
+*   Explicit trusted backend/frontend origins; required secret; HTTPS origins in production; enabled in-memory rate limiting for one development instance.
+*   Prisma `String` role replaces the original Prisma enum. Provider/account identity pairs are unique. User deletion cascades to sessions and accounts.
+*   CommonJS output is retained with TypeScript NodeNext and Node 24's ESM interoperability. No whole-project ESM conversion is needed.
+
+Generate a comparison schema into a temporary location without overwriting the application schema:
+
+```
+cd apps/api
+npm run auth:schema -- --output /path/to/temporary/schema.prisma
+npm run test:auth-config
+npm run test:db-integrity
+```
+
+The pinned `auth` CLI matches Better Auth 1.7.30. The older `@better-auth/cli` package is deprecated. Generated output is a comparison aid: retain application mappings, indexes, and CHECK-constraint migrations. The integrity test only accepts the isolated database and rolls back all test rows.
+
+**Existing database finding:** At review time, `ai_support` already recorded the adoption migration as applied on 2026-12-07 and contained `user` instead of `users`. This work does not modify that database or restore previously removed users. Recovery of historical users requires an existing backup. The original and adoption migration files remain unchanged.
 
 ## Development Roadmap
 
