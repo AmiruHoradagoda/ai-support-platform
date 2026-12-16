@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 
 import { randomUUID } from 'node:crypto';
@@ -130,5 +131,33 @@ export class StaffService {
         totalPages: Math.ceil(total / limit),
       },
     };
+  }
+  async disableAgent(agentId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.user.updateMany({
+        where: {
+          id: agentId,
+          role: ROLES.AGENT,
+        },
+        data: {
+          active: false,
+        },
+      });
+
+      if (result.count === 0) {
+        throw new NotFoundException('Agent not found');
+      }
+
+      await tx.session.deleteMany({
+        where: {
+          userId: agentId,
+        },
+      });
+
+      return {
+        id: agentId,
+        active: false,
+      };
+    });
   }
 }
