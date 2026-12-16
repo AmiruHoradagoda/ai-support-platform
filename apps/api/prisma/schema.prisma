@@ -8,18 +8,44 @@ datasource db {
   provider = "postgresql"
 }
 
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_FOR_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum TicketCategory {
+  UNCATEGORIZED
+  BUG
+  ACCOUNT
+  BILLING
+  FEATURE_REQUEST
+  GENERAL
+}
+
 model User {
-  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name          String
-  email         String
-  emailVerified Boolean   @default(false)
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  role          String    @default("CUSTOMER")
-  active        Boolean   @default(true)
-  sessions      Session[]
-  accounts      Account[]
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String
+  email           String
+  emailVerified   Boolean   @default(false)
+  image           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  role            String    @default("CUSTOMER")
+  active          Boolean   @default(true)
+  sessions        Session[]
+  accounts        Account[]
+  customerTickets Ticket[]  @relation("CustomerTickets")
+  assignedTickets Ticket[]  @relation("AssignedTickets")
 
   @@unique([email])
   @@map("users")
@@ -72,4 +98,29 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model Ticket {
+  id              String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId      String  @db.Uuid
+  assignedAgentId String? @db.Uuid
+
+  subject     String
+  description String
+  status      TicketStatus   @default(OPEN)
+  priority    TicketPriority @default(NORMAL)
+  category    TicketCategory @default(UNCATEGORIZED)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  customer User @relation("CustomerTickets", fields: [customerId], references: [id], onDelete: Restrict)
+
+  assignedAgent User? @relation("AssignedTickets", fields: [assignedAgentId], references: [id], onDelete: Restrict)
+
+  @@index([customerId, createdAt])
+  @@index([assignedAgentId, createdAt])
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@map("tickets")
 }
