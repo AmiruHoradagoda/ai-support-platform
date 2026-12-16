@@ -3,7 +3,7 @@ import { APIError } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import * as argon2 from 'argon2';
 import type { PrismaClient } from '../generated/prisma/client';
-import { ROLES } from './types/role';
+import { isRole, ROLES } from './types/role';
 
 export function requiredOrigin(
   environment: NodeJS.ProcessEnv,
@@ -154,6 +154,24 @@ export function createAuth(
   const handler = auth.handler;
   auth.handler = async (request) => {
     try {
+      // Mounted auth routes bypass Nest guards. Disabled users must still be
+      // able to log out, while other authenticated operations check current state.
+      const path = new URL(request.url).pathname.replace(/\/+$/, '');
+      if (path !== '/api/auth/sign-out' && request.method !== 'OPTIONS') {
+        const session = await auth.api.getSession({ headers: request.headers });
+        if (session) {
+          const user = await prisma.user.findUnique({
+            where: { id: session.user.id },
+            select: { active: true, role: true },
+          });
+          if (!user?.active || !isRole(user.role)) {
+            return Response.json(
+              { code: 'FORBIDDEN', message: 'Account is unavailable' },
+              { status: 403 },
+            );
+          }
+        }
+      }
       return await handler(request);
     } catch {
       return Response.json(

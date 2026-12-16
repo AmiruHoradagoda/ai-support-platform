@@ -4,6 +4,7 @@ const { test } = require('node:test');
 const { createAuth } = require('../src/auth/auth.config.ts');
 const { parseUserInput } = require('better-auth/db');
 
+// Synthetic configuration only. These tests do not connect to PostgreSQL.
 const environment = {
   NODE_ENV: 'test',
   BETTER_AUTH_URL: 'http://localhost:3001',
@@ -11,32 +12,62 @@ const environment = {
   BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
 };
 
-test('rejects missing or unsafe auth environment without revealing its value', () => {
+const registration = {
+  name: 'Customer',
+  email: 'customer@example.com',
+  password: 'ExamplePassword123!',
+};
+
+function registrationRequest(config = environment) {
+  return new Request(`${config.BETTER_AUTH_URL}/api/auth/sign-up/email`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Origin: config.FRONTEND_URL,
+    },
+    body: JSON.stringify(registration),
+  });
+}
+
+// Environment validation
+test('rejects an unknown NODE_ENV', () => {
   assert.throws(
     () => createAuth({}, { ...environment, NODE_ENV: 'invalid' }),
     /NODE_ENV/,
   );
-  for (const key of ['BETTER_AUTH_URL', 'FRONTEND_URL', 'BETTER_AUTH_SECRET']) {
+});
+
+for (const key of ['BETTER_AUTH_URL', 'FRONTEND_URL', 'BETTER_AUTH_SECRET']) {
+  test(`requires ${key}`, () => {
     assert.throws(
       () => createAuth({}, { ...environment, [key]: '' }),
       new RegExp(key),
     );
-  }
-  for (const origin of [
-    '*',
-    'https://*.example.com',
-    'https://example.com/path',
-    'https://user:password@example.com',
-  ]) {
+  });
+}
+
+for (const origin of [
+  '*',
+  'https://*.example.com',
+  'https://example.com/path',
+  'https://user:password@example.com',
+]) {
+  test(`rejects unsafe frontend origin: ${origin}`, () => {
     assert.throws(
       () => createAuth({}, { ...environment, FRONTEND_URL: origin }),
       /FRONTEND_URL/,
     );
-  }
+  });
+}
+
+test('requires HTTPS in production', () => {
   assert.throws(
     () => createAuth({}, { ...environment, NODE_ENV: 'production' }),
     /HTTPS/,
   );
+});
+
+test('rejects a placeholder authentication secret', () => {
   assert.throws(
     () =>
       createAuth(
@@ -51,14 +82,15 @@ test('rejects missing or unsafe auth environment without revealing its value', (
 });
 
 test('production registration stays disabled and session cookies require HTTPS', async () => {
+  const productionEnvironment = {
+    ...environment,
+    NODE_ENV: 'production',
+    BETTER_AUTH_URL: 'https://api.example.com',
+    FRONTEND_URL: 'https://app.example.com',
+  };
   const auth = createAuth(
     { $transaction: async (callback) => callback({}) },
-    {
-      ...environment,
-      NODE_ENV: 'production',
-      BETTER_AUTH_URL: 'https://api.example.com',
-      FRONTEND_URL: 'https://app.example.com',
-    },
+    productionEnvironment,
   );
   const context = await auth.$context;
   assert.equal(context.options.emailAndPassword.disableSignUp, true);
@@ -67,23 +99,13 @@ test('production registration stays disabled and session cookies require HTTPS',
   assert.equal(context.options.advanced.disableCSRFCheck, false);
   assert.equal(context.options.advanced.disableOriginCheck, false);
   const response = await auth.handler(
-    new Request('https://api.example.com/api/auth/sign-up/email', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Origin: 'https://app.example.com',
-      },
-      body: JSON.stringify({
-        name: 'Customer',
-        email: 'customer@example.com',
-        password: 'ExamplePassword123!',
-      }),
-    }),
+    registrationRequest(productionEnvironment),
   );
   assert.equal(response.status, 400);
 });
 
-test('public registration overrides privilege injection and profile updates cannot change it', () => {
+// Server-controlled user fields
+test('registration always assigns CUSTOMER and active=true', () => {
   const { options } = createAuth({}, environment);
   assert.deepEqual(
     { ...parseUserInput(options, { role: 'ADMIN', active: false }, 'create') },
@@ -92,6 +114,10 @@ test('public registration overrides privilege injection and profile updates cann
       active: true,
     },
   );
+});
+
+test('profile updates cannot change the role or active status', () => {
+  const { options } = createAuth({}, environment);
   assert.throws(
     () => parseUserInput(options, { role: 'ADMIN' }, 'update'),
     /role is not allowed/,
@@ -120,15 +146,24 @@ test('Argon2id hashes use the selected cost and verify only the correct password
   );
 });
 
-test('uses database sessions with fixed 24 hour expiry and explicit security policy', async () => {
+// Session settings and security defaults
+test('sessions expire after 24 hours without refresh or cookie caching', async () => {
   const auth = createAuth({}, environment);
   const context = await auth.$context;
   assert.equal(context.options.session.expiresIn, 86400);
   assert.equal(context.options.session.disableSessionRefresh, true);
   assert.equal(context.options.session.cookieCache.enabled, false);
-  assert.equal(context.options.emailAndPassword.autoSignIn, false);
-  assert.equal(context.options.emailAndPassword.minPasswordLength, 15);
-  assert.equal(context.options.emailAndPassword.maxPasswordLength, 128);
+});
+
+test('registration requires a separate login and a 15–128 character password', () => {
+  const { options } = createAuth({}, environment);
+  assert.equal(options.emailAndPassword.autoSignIn, false);
+  assert.equal(options.emailAndPassword.minPasswordLength, 15);
+  assert.equal(options.emailAndPassword.maxPasswordLength, 128);
+});
+
+test('uses Prisma, UUIDs, trusted origins and in-memory rate limiting', async () => {
+  const context = await createAuth({}, environment).$context;
   assert.equal(context.options.advanced.database.generateId, 'uuid');
   assert.equal(context.options.advanced.cookiePrefix, 'ai-support');
   assert.equal(context.options.rateLimit.enabled, true);
@@ -155,20 +190,7 @@ test('unexpected authentication errors are redacted without logging their payloa
   console.error = (...args) => messages.push(args.join(' '));
   let response;
   try {
-    response = await auth.handler(
-      new Request('http://localhost:3001/api/auth/sign-up/email', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Origin: environment.FRONTEND_URL,
-        },
-        body: JSON.stringify({
-          name: 'Customer',
-          email: 'customer@example.com',
-          password: 'ExamplePassword123!',
-        }),
-      }),
-    );
+    response = await auth.handler(registrationRequest());
   } finally {
     console.error = originalError;
   }
