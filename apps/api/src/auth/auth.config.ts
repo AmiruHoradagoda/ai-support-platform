@@ -1,7 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { APIError } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
-import * as argon2 from 'argon2';
 import type { PrismaClient } from '../generated/prisma/client';
 import { isRole, ROLES } from './types/role';
 import { hashPassword, verifyPassword } from './password';

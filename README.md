@@ -23,8 +23,8 @@ Small support teams often spend significant time manually reviewing, categorizin
 
 ### Core Support Workflow
 
-- [ ] Customer registration and authentication
-- [ ] Role-based access control (Customer, Agent, Admin)
+- [x] Backend customer registration and session authentication
+- [x] Backend role-based access control (Customer, Agent, Admin)
 - [ ] Staff account management
 - [ ] Ticket creation, assignment, and status management
 - [ ] Two-way ticket conversations
@@ -54,7 +54,7 @@ Small support teams often spend significant time manually reviewing, categorizin
 | Backend | Node.js, NestJS, TypeScript |
 | Database | PostgreSQL |
 | ORM | Prisma ORM 7 |
-| Authentication | Better Auth, PostgreSQL-backed sessions, HttpOnly cookies; RBAC planned |
+| Authentication | Better Auth, PostgreSQL-backed sessions, HttpOnly cookies and database-backed RBAC |
 | Job queue (planned) | Redis, BullMQ |
 | AI integration (planned) | Hosted LLM API, structured output validation |
 | Testing | Jest, Supertest; Playwright and k6 planned |
@@ -227,7 +227,7 @@ npm run lint --workspace=apps/web
 npm run build --workspace=apps/web
 ```
 
-End-to-end tests may require a running local PostgreSQL database. Test results and performance measurements will be documented after verification.
+The auth runtime and integrity tests require the isolated local PostgreSQL database. The latest backend verification passed 15 unit tests, 12 Jest E2E tests, 19 auth runtime tests (including the parent test), 18 auth configuration tests and 1 database integrity test. Build, Prettier and Prisma validation also passed. Run the validation commands again after source changes before merging. These results do not cover frontend authentication or production deployment.
 
 ## Better Auth Configuration (Step 2.2B)
 
@@ -299,9 +299,65 @@ Use an allowed Origin header on browser-style writes and retain the issued cooki
 
 Sessions expire 24 hours after creation with no automatic refresh or cookie cache. The `ai-support.session_token` cookie is HttpOnly, SameSite=Lax and Path=/; Secure is enabled for HTTPS and intentionally absent on HTTP localhost. Logout invalidates the database session immediately. Invalid, expired and revoked cookies cannot access protected routes.
 
-The integration's global guard protects routes by default. Explicit AllowAnonymous decorators preserve public root and health routes. A session-create database hook rejects inactive or missing users. UsersService separately reads current account state before returning /users/me, so disabling an account also blocks reuse of an older session. Full RBAC and staff/session-revocation workflows remain deferred.
+The integration's global authentication guard protects routes by default. The application's `@Public()` decorator combines Better Auth's anonymous metadata with application public-route metadata to preserve public root and health routes. A session-create database hook rejects inactive or missing users. Global application guards then load the current database user, check roles and enforce business CSRF. Staff management and administrative account disabling/bulk session revocation remain deferred to B04.
 
-Role and active are server-controlled on both public registration and profile updates. Auth CSRF and origin checks remain explicitly enabled, including under NODE_ENV=test. Future business write endpoints need their own CSRF protection; the auth integration does not provide it for arbitrary controllers. In-memory rate limiting suits one development process. Proxy deployment must establish trusted client-IP forwarding and a shared limiter before scaling. Auth/ORM error payload logging is disabled/redacted to keep credentials and session data out of logs; operational diagnostics should later use a structured redaction policy.
+Role and active are server-controlled on both public registration and profile updates. Auth CSRF and origin checks remain explicitly enabled, including under NODE_ENV=test. The mounted `/api/auth/*` routes bypass Nest business guards, so the auth HTTP handler separately checks current account status and role for existing sessions. Logout remains available to disabled users and retains Better Auth's origin/CSRF checks. Direct server-side `auth.api.*` calls do not pass through this HTTP wrapper.
+
+In-memory rate limiting suits one development process. Proxy deployment must establish trusted client-IP forwarding and a shared limiter before scaling. Auth/ORM error payload logging is disabled/redacted to keep credentials and session data out of logs; operational diagnostics should later use a structured redaction policy.
+
+### Authorization and current-user context
+
+Business requests execute in this order: Better Auth session authentication, `ActiveUserGuard`, `RolesGuard`, `CsrfGuard`, validation, then the controller/service.
+
+- `ROLES` and the `Role` union define CUSTOMER, AGENT and ADMIN. Prisma retains a String role field and PostgreSQL enforces its CHECK constraint. Unknown database roles fail closed.
+- `ActiveUserGuard` derives identity from the validated session and loads the current database profile. `@CurrentUser()` reuses that request context without a second profile query. It exposes only id, name, email, role and active.
+- Use the application's `@Roles(ROLES.AGENT, ROLES.ADMIN)` decorator to allow any listed role. Method metadata replaces controller metadata; an empty list denies everyone. ADMIN has no implicit bypass.
+- Protected endpoints without role restrictions accept any active authenticated application role. Effective public metadata combined with role restrictions returns 403.
+- Missing, invalid, expired or revoked sessions return 401. A valid session belonging to a disabled account returns 403. Deleted accounts normally have their sessions removed by database cascade.
+- Business services must implement resource ownership and assignment checks when ticket entities are introduced. Role checks do not complete object-level authorization.
+
+### Business CSRF and CORS contract
+
+`configureApplication` owns credentialed CORS for the explicit `BETTER_AUTH_URL` and `FRONTEND_URL` origins. The integration's automatic CORS configuration is disabled. Allowed headers include Content-Type, Authorization and X-CSRF-Protection; allowed methods include PATCH and OPTIONS.
+
+For unsafe NestJS business requests:
+
+- Send an exact allowed `Origin` and `X-CSRF-Protection: 1`.
+- Missing, untrusted and literal `null` origins are rejected, even with the custom header. Postman/API clients must supply Origin too.
+- Requests carrying a body must use `Content-Type: application/json`; form, multipart and text bodies are rejected with 415. Bodyless requests, including DELETE, do not require a content type.
+- GET, HEAD and OPTIONS are exempt from the business CSRF guard. Keep GET/HEAD read-only. CORS handles preflight requests; untrusted origins receive no allow-origin header.
+
+Better Auth's mounted endpoints use their own origin/CSRF handling and do not require the business custom header. Browser clients must send cookies with `credentials: 'include'`. The constant custom header is not a secret token; protection depends on strict origins/CORS and browser header restrictions. XSS or a compromised trusted origin can defeat this defense.
+
+### Postman: registration, login and logout
+
+Use `Content-Type: application/json` and `Origin: http://localhost:3000` on auth writes. Register through `POST http://localhost:3001/api/auth/sign-up/email` with the registration body above. A null token is expected because automatic sign-in is disabled. Public signup always assigns CUSTOMER, regardless of the user's name or email.
+
+Then log in:
+
+```http
+POST http://localhost:3001/api/auth/sign-in/email
+Content-Type: application/json
+Origin: http://localhost:3000
+
+{"email":"customer@example.com","password":"ExamplePassword123!"}
+```
+
+Keep Postman's cookie jar enabled. The response sets `ai-support.session_token`; inspect the response's Set-Cookie header or Cookies under localhost. Use localhost consistently rather than alternating with 127.0.0.1. `GET http://localhost:3001/users/me` sends the cookie automatically and needs no Bearer token or CSRF header.
+
+Log out with `POST http://localhost:3001/api/auth/sign-out`, the same JSON/Origin headers and body `{}`. A successful response is `{"success":true}`; subsequent protected requests return 401.
+
+For future business writes, retain the session cookie and send the allowed Origin, JSON body and `X-CSRF-Protection: 1`. The security probe endpoints are registered only by tests and are absent from the application module.
+
+### Initial local administrator
+
+Public registration cannot grant ADMIN. After registering an account, the local bootstrap command can promote an existing active CUSTOMER whose UUID and email match:
+
+```bash
+npm run admin:provision --workspace=apps/api -- <user-uuid> <registered-email>
+```
+
+This command changes the database. It only accepts the isolated local `ai_support_better_auth` target, rejects production and refuses to run when an ADMIN already exists. Promotion runs in a serializable transaction and deletes the promoted user's existing sessions; sign in again afterward. This is an initial local bootstrap tool, not staff account management.
 
 ### Build, run and test
 
@@ -325,14 +381,16 @@ npm run format:check --workspace=apps/api
 
 The e2e script runs both existing Jest HTTP tests and the database-backed auth contract. Auth e2e accepts only local ai_support_better_auth. It injects an interactive transaction client into the real AppModule, wraps nested auth transactions with savepoints, and unconditionally rolls back all synthetic records. Before/after table counts verify cleanup. No migrations, resets, truncation, schema deletion or committed test-account cleanup run. The ordinary parsing probe exists only in tests. Synthetic forwarded IPs keep independent rate-limit cases separate; the rate-limit test deliberately reuses one IP. Security policy is not disabled for testing. Do not run this suite concurrently with application writers, since its count comparison assumes a stable database.
 
-See [ADR-001](docs/adr/ADR-001-better-auth.md) for the integration decision. Frontend authentication, production deployment, full RBAC, OAuth, MFA and password-reset delivery remain outside this milestone.
+Authentication policy tests are in `apps/api/test/auth-config.test.cjs`. Mocked HTTP access-policy tests are in `app.e2e-spec.ts`. Real session/password/database tests are in `auth-runtime.test.cjs`, with setup and rollback helpers in `test/helpers/auth-runtime.cjs`. These use NestJS's existing `Test.createTestingModule()` utilities. No separate production testing module is needed.
+
+Frontend authentication, production deployment, OAuth, MFA, email-verification delivery and password-reset delivery remain outside the current implementation.
 
 ## Development Roadmap
 
 | Phase | Deliverable | Status |
 | --- | --- | --- |
-| 1 | Application foundation | Verification in progress |
-| 2 | Core support workflow | Planned |
+| 1 | Application foundation and backend authentication | Implemented; merge checks required |
+| 2 | Core support workflow | Backend role/account checks implemented; staff management and tickets next |
 | 3 | AI integration and background processing | Planned |
 | 4 | Testing, security, and engineering quality | Planned |
 | 5 | Deployment and portfolio showcase | Planned |
