@@ -48,7 +48,11 @@ function transactionProvider(tx) {
         const name = `auth_test_${++savepoint}`;
         await tx.$executeRawUnsafe(`SAVEPOINT ${name}`);
         try {
-          const result = await callback(tx);
+          // Staff listing uses Prisma's array form; all operations still run
+          // through the injected outer transaction and are rolled back together.
+          const result = Array.isArray(callback)
+            ? await Promise.all(callback)
+            : await callback(tx);
           await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${name}`);
           return result;
         } catch (error) {

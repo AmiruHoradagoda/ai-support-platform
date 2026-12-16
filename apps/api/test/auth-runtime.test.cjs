@@ -423,7 +423,99 @@ async function runAuthLifecycle(suite, app, tx) {
     },
   );
 
-  // 4. Account disabling, logout and session expiry
+  // 4. Staff management: creation, listing, login and session revocation
+  let agentId;
+  let agentCookie;
+  let secondAgentCookie;
+  const agentEmail = `${randomUUID()}@example.invalid`;
+  const agentPassword = 'ExampleAgentPassword123!';
+
+  await suite.test('only admins can create agents', async () => {
+    const payload = {
+      name: 'Test Agent',
+      email: agentEmail,
+      password: agentPassword,
+    };
+    const createAgent = () =>
+      send('post', '/users/agents')
+        .set('Cookie', cookie)
+        .set('X-CSRF-Protection', '1');
+
+    await createAgent().send(payload).expect(403);
+    await tx.user.update({ where: { id: userId }, data: { role: 'ADMIN' } });
+    await createAgent()
+      .send({ ...payload, role: 'ADMIN' })
+      .expect(400);
+    const response = await createAgent().send(payload).expect(201);
+    agentId = response.body.id;
+    assert.equal(response.body.role, 'AGENT');
+    assert.equal(response.body.active, true);
+    assert.equal(response.body.password, undefined);
+
+    const account = await tx.account.findFirst({
+      where: { userId: agentId, providerId: 'credential' },
+    });
+    assert.ok(account);
+    assert.equal(account.accountId, agentId);
+    assert.equal(await argon2.verify(account.password, agentPassword), true);
+    assert.equal(await tx.session.count({ where: { userId: agentId } }), 0);
+  });
+
+  await suite.test(
+    'admin can list agents and provisioned agent can login',
+    async () => {
+      const response = await send('get', '/users/agents')
+        .set('Cookie', cookie)
+        .query({ search: agentEmail, active: true, page: 1, limit: 10 })
+        .expect(200);
+      assert.equal(response.body.meta.total, 1);
+      assert.equal(response.body.data.length, 1);
+      assert.equal(response.body.data[0].id, agentId);
+
+      const login = async () => {
+        const result = await send('post', '/api/auth/sign-in/email')
+          .send({ email: agentEmail, password: agentPassword })
+          .expect(200);
+        return getSessionCookie(result);
+      };
+      agentCookie = await login();
+      secondAgentCookie = await login();
+      const profile = await send('get', '/users/me')
+        .set('Cookie', agentCookie)
+        .expect(200);
+      assert.equal(profile.body.role, 'AGENT');
+      await send('get', '/users/agents').set('Cookie', agentCookie).expect(403);
+      assert.equal(await tx.session.count({ where: { userId: agentId } }), 2);
+    },
+  );
+
+  await suite.test('disabling an agent revokes all sessions', async () => {
+    const disable = (id) =>
+      send('patch', `/users/agents/${id}/disable`)
+        .set('Cookie', cookie)
+        .set('X-CSRF-Protection', '1');
+    try {
+      await disable(userId).expect(404);
+      await disable(agentId).expect(200).expect({ id: agentId, active: false });
+      const agent = await tx.user.findUnique({ where: { id: agentId } });
+      assert.equal(agent.active, false);
+      assert.equal(await tx.session.count({ where: { userId: agentId } }), 0);
+      for (const oldCookie of [agentCookie, secondAgentCookie]) {
+        await send('get', '/users/me').set('Cookie', oldCookie).expect(401);
+      }
+      await send('post', '/api/auth/sign-in/email')
+        .send({ email: agentEmail, password: agentPassword })
+        .expect(401);
+      await disable(agentId).expect(200);
+    } finally {
+      await tx.user.update({
+        where: { id: userId },
+        data: { role: 'CUSTOMER' },
+      });
+    }
+  });
+
+  // 5. Account disabling, logout and session expiry
   await suite.test(
     'disabled account cannot reuse its session or create a new one',
     async () => {
