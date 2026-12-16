@@ -3,8 +3,12 @@ import { APIError } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import * as argon2 from 'argon2';
 import type { PrismaClient } from '../generated/prisma/client';
+import { ROLES } from './types/role';
 
-function requiredOrigin(environment: NodeJS.ProcessEnv, key: string): string {
+export function requiredOrigin(
+  environment: NodeJS.ProcessEnv,
+  key: string,
+): string {
   const value = environment[key];
   if (!value) throw new Error(`${key} is required`);
 
@@ -93,9 +97,9 @@ export function createAuth(
     user: {
       additionalFields: {
         role: {
-          type: ['CUSTOMER', 'AGENT', 'ADMIN'],
+          type: Object.values(ROLES),
           required: true,
-          defaultValue: 'CUSTOMER',
+          defaultValue: ROLES.CUSTOMER,
           input: false,
         },
         active: {

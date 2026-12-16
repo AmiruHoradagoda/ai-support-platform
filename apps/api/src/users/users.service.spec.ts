@@ -27,15 +27,18 @@ describe('UsersService', () => {
     });
   });
 
-  it.each([null, { active: false }])(
-    'rejects unavailable accounts: %p',
-    async (user) => {
-      findUnique.mockResolvedValue(user);
-      await expect(service.getActiveProfile('user-id')).rejects.toBeInstanceOf(
-        ForbiddenException,
-      );
-    },
-  );
+  it.each([
+    null,
+    { active: false },
+    { active: true, role: 'OWNER' },
+    { active: true, role: 'ADMIN,CUSTOMER' },
+    { active: true, role: null },
+  ])('rejects unavailable accounts: %p', async (user) => {
+    findUnique.mockResolvedValue(user);
+    await expect(service.getActiveProfile('user-id')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
 
   it('propagates database failures without granting access', async () => {
     const failure = new Error('Database unavailable');

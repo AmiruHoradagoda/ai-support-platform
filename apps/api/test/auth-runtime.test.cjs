@@ -27,6 +27,12 @@ const { AppModule } = require('../src/app.module.ts');
 const { PrismaService } = require('../src/prisma/prisma.service.ts');
 const { configureApplication } = require('../src/configure-app.ts');
 const { BodyProbeController } = require('./body-probe.controller.ts');
+const {
+  AuthorizationProbeController,
+  SecurityProbeController,
+  PublicConflictProbeController,
+} = require('./authorization-probe.controller.ts');
+const authorizationTests = require('./authorization-runtime.cjs');
 
 test(
   'Better Auth runtime contract in one rollback-only PostgreSQL transaction',
@@ -78,7 +84,12 @@ test(
             });
             const module = await Test.createTestingModule({
               imports: [AppModule],
-              controllers: [BodyProbeController],
+              controllers: [
+                BodyProbeController,
+                AuthorizationProbeController,
+                SecurityProbeController,
+                PublicConflictProbeController,
+              ],
             })
               .overrideProvider(PrismaService)
               .useValue(transactional)
@@ -94,6 +105,7 @@ test(
               request(app.getHttpServer())
                 [method](path)
                 .set('Origin', process.env.FRONTEND_URL)
+                .set('X-CSRF-Protection', '1')
                 .set('X-Forwarded-For', fixedIP || `198.51.100.${++ip}`);
             const email = `${randomUUID()}@example.invalid`;
             const password = 'ExamplePassword123!';
@@ -280,7 +292,7 @@ test(
                 },
               );
               await suite.test(
-                'normal NestJS JSON/urlencoded parsing and validation remain enabled',
+                'NestJS JSON parsing and validation remain enabled; business form writes are rejected',
                 async () => {
                   await send('post', '/testing/body')
                     .set('Cookie', cookie)
@@ -291,8 +303,7 @@ test(
                     .set('Cookie', cookie)
                     .type('form')
                     .send({ message: 'parsed form' })
-                    .expect(201)
-                    .expect({ message: 'parsed form' });
+                    .expect(415);
                   await send('post', '/testing/body')
                     .set('Cookie', cookie)
                     .send({ message: 'x' })
@@ -333,6 +344,14 @@ test(
                   assert.equal(user.active, true);
                 },
               );
+              await authorizationTests({
+                suite,
+                app,
+                tx,
+                send,
+                cookie,
+                userId,
+              });
               await suite.test(
                 'untrusted origin is rejected and credentialed CORS is restricted',
                 async () => {
@@ -382,16 +401,46 @@ test(
                   await send('get', '/users/me')
                     .set('Cookie', cookie)
                     .expect(403);
+                  await send('post', '/testing/security')
+                    .set('Cookie', cookie)
+                    .send({})
+                    .expect(403);
+                  await send('get', '/api/auth/get-session')
+                    .set('Cookie', cookie)
+                    .expect(403);
+                  await send('post', '/api/auth/update-user')
+                    .set('Cookie', cookie)
+                    .send({ name: 'Disabled mutation' })
+                    .expect(403);
                   const count = await tx.session.count({ where: { userId } });
                   await signIn().expect(401);
                   assert.equal(
                     await tx.session.count({ where: { userId } }),
                     count,
                   );
+                  await send('post', '/api/auth/sign-out')
+                    .set('Cookie', cookie)
+                    .send({})
+                    .expect(200);
+                  assert.equal(
+                    await tx.session.count({ where: { id: sessionId } }),
+                    0,
+                  );
                   await tx.user.update({
                     where: { id: userId },
                     data: { active: true },
                   });
+                  const login = await signIn().expect(200);
+                  cookie = login.headers['set-cookie']
+                    .find((value) =>
+                      value.startsWith('ai-support.session_token='),
+                    )
+                    .split(';')[0];
+                  sessionId = (
+                    await tx.session.findUnique({
+                      where: { token: login.body.token },
+                    })
+                  ).id;
                 },
               );
               await suite.test(
@@ -459,6 +508,24 @@ test(
                     );
                   }
                   assert.ok(statuses.includes(429));
+                },
+              );
+              await suite.test(
+                'deleted user cannot reuse a previously valid session',
+                async () => {
+                  const login = await signIn().expect(200);
+                  const deletedCookie = login.headers['set-cookie']
+                    .find((value) =>
+                      value.startsWith('ai-support.session_token='),
+                    )
+                    .split(';')[0];
+                  await tx.user.delete({ where: { id: userId } });
+                  await send('get', '/testing/security')
+                    .set('Cookie', deletedCookie)
+                    .expect(401);
+                  await send('get', '/users/me')
+                    .set('Cookie', deletedCookie)
+                    .expect(401);
                 },
               );
             } finally {

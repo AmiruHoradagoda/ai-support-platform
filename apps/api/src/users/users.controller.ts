@@ -1,14 +1,20 @@
-import { Controller, Get } from '@nestjs/common';
-import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
-import type { ApplicationAuth } from '../auth/auth.config';
-import { UsersService } from './users.service';
+import { Controller, Get, UseGuards } from '@nestjs/common';
+
+import { ActiveUserGuard } from '../auth/guards/active-user.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
+
+import { ROLES } from '../auth/types/role';
+import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 
 @Controller('users')
 export class UsersController {
-  constructor(private readonly users: UsersService) {}
-
   @Get('me')
-  getMe(@Session() session: UserSession<ApplicationAuth>) {
-    return this.users.getActiveProfile(session.user.id);
+  @UseGuards(ActiveUserGuard, RolesGuard) //need to be in this order
+  @Roles(ROLES.CUSTOMER, ROLES.AGENT, ROLES.ADMIN)
+  getMe(@CurrentUser() user: AuthenticatedUser) {
+    return user;
   }
 }
