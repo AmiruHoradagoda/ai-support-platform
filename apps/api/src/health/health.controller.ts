@@ -1,9 +1,9 @@
 import { Controller, Get } from '@nestjs/common';
 import { HealthService } from './health.service';
-import { AllowAnonymous } from '@thallesp/nestjs-better-auth';
+import { Public } from '../auth/decorators/public.decorator';
 
 @Controller('health')
-@AllowAnonymous()
+@Public()
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}
 
