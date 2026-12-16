@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   NotImplementedException,
@@ -6,23 +7,26 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { ROLES } from '../auth/types/role';
+import { StaffService } from './staff.service';
+import { CreateAgentDto } from './dto/create-agent.dto';
+import { ListAgentsDto } from './dto/list-agents.dto';
 
 @Controller('users/agents')
 @Roles(ROLES.ADMIN)
 export class StaffController {
+  constructor(private readonly staffService: StaffService) {}
   @Post()
-  createAgent(): never {
-    // TODO: Validate input and create a support agent through StaffService.
-    throw new NotImplementedException('Agent creation is not implemented');
+  createAgent(@Body() dto: CreateAgentDto) {
+    return this.staffService.createAgent(dto);
   }
 
   @Get()
-  listAgents(): never {
-    // TODO: List support agents through StaffService.
-    throw new NotImplementedException('Agent listing is not implemented');
+  listAgents(@Query() dto: ListAgentsDto) {
+    return this.staffService.listAgents(dto);
   }
 
   @Patch(':agentId/disable')
