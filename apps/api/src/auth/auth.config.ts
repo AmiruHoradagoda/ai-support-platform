@@ -89,7 +89,7 @@ export function createAuth(
       autoSignIn: false,
       // Verification delivery is deferred for local development.
       requireEmailVerification: false,
-      minPasswordLength: 15,
+      minPasswordLength: 8,
       maxPasswordLength: 128,
       password: {
         hash: (password) =>

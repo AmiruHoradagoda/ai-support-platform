@@ -33,8 +33,8 @@ export default tseslint.config(
     },
   },
   {
-    // CommonJS tests run with node:test, outside the TypeScript project.
-    files: ['test/*.cjs', 'test/helpers/*.cjs'],
+    // CommonJS tests and scripts run outside the TypeScript project.
+    files: ['test/*.cjs', 'test/helpers/*.cjs', 'scripts/*.cjs'],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: {
       // node:test is imported explicitly, rather than provided by Jest.

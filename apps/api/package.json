@@ -24,7 +24,8 @@
     "test:db-integrity": "node --test test/prisma-integrity.test.cjs",
     "test:auth-runtime": "node --test test/auth-runtime.test.cjs",
     "lint:check": "eslint \"{src,apps,libs,test}/**/*.ts\" auth.schema.ts prisma.config.ts",
-    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" \"test/*.cjs\" \"scripts/*.cjs\" auth.schema.ts prisma.config.ts --ignore-path .prettierignore"
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" \"test/*.cjs\" \"scripts/*.cjs\" auth.schema.ts prisma.config.ts --ignore-path .prettierignore",
+    "admin:provision": "node scripts/provision-admin.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

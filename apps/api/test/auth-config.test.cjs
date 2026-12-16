@@ -155,10 +155,10 @@ test('sessions expire after 24 hours without refresh or cookie caching', async (
   assert.equal(context.options.session.cookieCache.enabled, false);
 });
 
-test('registration requires a separate login and a 15–128 character password', () => {
+test('registration requires a separate login and an 8–128 character password', () => {
   const { options } = createAuth({}, environment);
   assert.equal(options.emailAndPassword.autoSignIn, false);
-  assert.equal(options.emailAndPassword.minPasswordLength, 15);
+  assert.equal(options.emailAndPassword.minPasswordLength, 8);
   assert.equal(options.emailAndPassword.maxPasswordLength, 128);
 });
 

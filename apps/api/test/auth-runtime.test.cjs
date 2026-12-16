@@ -65,7 +65,7 @@ async function runAuthLifecycle(suite, app, tx) {
       for (const body of [
         { name: 'Customer', email: 'invalid', password },
         { email, password },
-        { name: 'Customer', email, password: 'x'.repeat(14) },
+        { name: 'Customer', email, password: 'x'.repeat(7) },
         { name: 'Customer', email, password: 'x'.repeat(129) },
       ]) {
         const response = await send('post', '/api/auth/sign-up/email').send(
@@ -73,7 +73,7 @@ async function runAuthLifecycle(suite, app, tx) {
         );
         assert.equal(response.status, 400);
       }
-      for (const length of [15, 128]) {
+      for (const length of [8, 128]) {
         await send('post', '/api/auth/sign-up/email')
           .send({
             name: 'Boundary',
