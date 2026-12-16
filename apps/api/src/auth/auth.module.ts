@@ -3,6 +3,8 @@ import { AuthModule as BetterAuthModule } from '@thallesp/nestjs-better-auth';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { createAuth } from './auth.config';
+import { AppService } from '../app.service';
+import { CsrfGuard } from './guards/csrf.guard';
 
 @Module({
   imports: [
@@ -11,6 +13,7 @@ import { createAuth } from './auth.config';
       inject: [PrismaService],
       useFactory: (prisma: PrismaService) => ({
         auth: createAuth(prisma),
+        disableTrustedOriginsCors: true,
         bodyParser: {
           json: { enabled: true, limit: '100kb' },
           urlencoded: { enabled: true, extended: false, limit: '100kb' },
@@ -18,5 +21,6 @@ import { createAuth } from './auth.config';
       }),
     }),
   ],
+  providers: [AppService, CsrfGuard],
 })
 export class AuthModule {}

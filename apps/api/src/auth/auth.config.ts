@@ -35,6 +35,15 @@ export function requiredOrigin(
   return url.origin;
 }
 
+export function getTrustedOrigins(
+  environment: NodeJS.ProcessEnv = process.env,
+): [string, string] {
+  return [
+    requiredOrigin(environment, 'BETTER_AUTH_URL'),
+    requiredOrigin(environment, 'FRONTEND_URL'),
+  ];
+}
+
 // The caller owns the Prisma client's connection lifecycle.
 // Share policy between CLI generation and the future NestJS integration.
 export function createAuth(
@@ -47,8 +56,7 @@ export function createAuth(
   ) {
     throw new Error('NODE_ENV must be development, test, or production');
   }
-  const baseURL = requiredOrigin(environment, 'BETTER_AUTH_URL');
-  const frontendOrigin = requiredOrigin(environment, 'FRONTEND_URL');
+  const [baseURL, frontendOrigin] = getTrustedOrigins(environment);
   const secret = environment.BETTER_AUTH_SECRET;
   if (
     !secret ||
