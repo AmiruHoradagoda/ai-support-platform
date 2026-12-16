@@ -1,4 +1,7 @@
 {
+  "dependencies": {
+    "@nestjs/mapped-types": "*"
+  },
   "name": "ai-support-platform",
   "version": "0.1.0",
   "description": "",
