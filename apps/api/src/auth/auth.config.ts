@@ -4,6 +4,7 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import * as argon2 from 'argon2';
 import type { PrismaClient } from '../generated/prisma/client';
 import { isRole, ROLES } from './types/role';
+import { hashPassword, verifyPassword } from './password';
 
 export function requiredOrigin(
   environment: NodeJS.ProcessEnv,
@@ -92,14 +93,8 @@ export function createAuth(
       minPasswordLength: 8,
       maxPasswordLength: 128,
       password: {
-        hash: (password) =>
-          argon2.hash(password, {
-            type: argon2.argon2id,
-            memoryCost: 19456,
-            timeCost: 2,
-            parallelism: 1,
-          }),
-        verify: ({ hash, password }) => argon2.verify(hash, password),
+        hash: hashPassword,
+        verify: ({ hash, password }) => verifyPassword(hash, password),
       },
     },
     user: {
