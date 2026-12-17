@@ -86,6 +86,17 @@ async function createTestApp(tx) {
   }
 }
 
+async function withDatabaseClient(run) {
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: databaseURL }),
+  });
+  try {
+    return await run(prisma);
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
 async function withRollbackDatabase(run) {
   const prisma = new PrismaClient({
     adapter: new PrismaPg({ connectionString: databaseURL }),
@@ -97,6 +108,8 @@ async function withRollbackDatabase(run) {
       prisma.account.count(),
       prisma.session.count(),
       prisma.verification.count(),
+      prisma.ticket.count(),
+      prisma.activityLog.count(),
     ]);
   try {
     const before = await counts();
@@ -131,4 +144,9 @@ function sessionCookie(response) {
   return cookie.split(';')[0];
 }
 
-module.exports = { createTestApp, withRollbackDatabase, sessionCookie };
+module.exports = {
+  createTestApp,
+  withRollbackDatabase,
+  withDatabaseClient,
+  sessionCookie,
+};

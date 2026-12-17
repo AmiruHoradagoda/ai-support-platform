@@ -8,18 +8,54 @@ datasource db {
   provider = "postgresql"
 }
 
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_FOR_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum TicketCategory {
+  UNCATEGORIZED
+  BUG
+  ACCOUNT
+  BILLING
+  FEATURE_REQUEST
+  GENERAL
+}
+
+enum ActivityAction {
+  TICKET_CREATED
+  TICKET_CLAIMED
+  TICKET_ASSIGNED
+  TICKET_REASSIGNED
+  TICKET_STATUS_CHANGED
+  TICKET_CLASSIFICATION_CHANGED
+}
+
 model User {
-  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name          String
-  email         String
-  emailVerified Boolean   @default(false)
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  role          String    @default("CUSTOMER")
-  active        Boolean   @default(true)
-  sessions      Session[]
-  accounts      Account[]
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String
+  email           String
+  emailVerified   Boolean       @default(false)
+  image           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  role            String        @default("CUSTOMER")
+  active          Boolean       @default(true)
+  sessions        Session[]
+  accounts        Account[]
+  customerTickets Ticket[]      @relation("CustomerTickets")
+  assignedTickets Ticket[]      @relation("AssignedTickets")
+  activities      ActivityLog[] @relation("ActivityActor")
 
   @@unique([email])
   @@map("users")
@@ -72,4 +108,46 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model Ticket {
+  id              String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId      String  @db.Uuid
+  assignedAgentId String? @db.Uuid
+
+  subject     String
+  description String
+  status      TicketStatus   @default(OPEN)
+  priority    TicketPriority @default(NORMAL)
+  category    TicketCategory @default(UNCATEGORIZED)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  customer User @relation("CustomerTickets", fields: [customerId], references: [id], onDelete: Restrict)
+
+  assignedAgent User?         @relation("AssignedTickets", fields: [assignedAgentId], references: [id], onDelete: Restrict)
+  activityLogs  ActivityLog[]
+
+  @@index([customerId, createdAt])
+  @@index([assignedAgentId, createdAt])
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@map("tickets")
+}
+
+model ActivityLog {
+  id        String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticketId  String         @db.Uuid
+  actorId   String?        @db.Uuid
+  action    ActivityAction
+  metadata  Json           @default("{}")
+  createdAt DateTime       @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  actor  User?  @relation("ActivityActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, createdAt, id])
+  @@index([actorId])
+  @@map("activity_logs")
 }

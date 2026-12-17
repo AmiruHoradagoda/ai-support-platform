@@ -7,6 +7,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { StaffModule } from './staff/staff.module';
+import { TicketsModule } from './tickets/tickets.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -15,6 +16,7 @@ import { StaffModule } from './staff/staff.module';
     UsersModule,
     AuthModule,
     StaffModule,
+    TicketsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
