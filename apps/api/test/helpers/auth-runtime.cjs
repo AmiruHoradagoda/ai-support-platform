@@ -86,6 +86,17 @@ async function createTestApp(tx) {
   }
 }
 
+async function withDatabaseClient(run) {
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: databaseURL }),
+  });
+  try {
+    return await run(prisma);
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
 async function withRollbackDatabase(run) {
   const prisma = new PrismaClient({
     adapter: new PrismaPg({ connectionString: databaseURL }),
@@ -133,4 +144,9 @@ function sessionCookie(response) {
   return cookie.split(';')[0];
 }
 
-module.exports = { createTestApp, withRollbackDatabase, sessionCookie };
+module.exports = {
+  createTestApp,
+  withRollbackDatabase,
+  withDatabaseClient,
+  sessionCookie,
+};

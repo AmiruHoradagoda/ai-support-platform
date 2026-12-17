@@ -364,35 +364,82 @@ export class TicketsService {
       };
     });
   }
-  /*
 
   async updateTicketClassification(
     ticketId: string,
-    dto: UpdateTicketClassificationDto,
     user: AuthenticatedUser,
+    dto: UpdateTicketClassificationDto,
   ) {
-    if (dto.category === undefined && dto.priority === undefined) {
-      throw new BadRequestException('Provide a category or priority');
+    if (dto.priority === undefined && dto.category === undefined) {
+      throw new BadRequestException('Provide priority or category');
     }
 
-    const [updatedTicket] = await this.prisma.ticket.updateManyAndReturn({
-      where: {
+    const scope = this.ticketAccess.buildManagementScope(user);
+
+    return this.prisma.$transaction(async (tx) => {
+      const ticket = await tx.ticket.findFirst({
+        where: {
+          id: ticketId,
+          ...scope,
+        },
+      });
+
+      if (!ticket) {
+        throw new NotFoundException('Ticket not found');
+      }
+
+      if (ticket.status === TicketStatus.CLOSED) {
+        throw new ConflictException('Ticket is closed');
+      }
+
+      const newPriority = dto.priority ?? ticket.priority;
+      const newCategory = dto.category ?? ticket.category;
+
+      if (newPriority === ticket.priority && newCategory === ticket.category) {
+        return {
+          id: ticketId,
+          priority: ticket.priority,
+          category: ticket.category,
+        };
+      }
+
+      const result = await tx.ticket.updateMany({
+        where: {
+          id: ticketId,
+          ...scope,
+          priority: ticket.priority,
+          category: ticket.category,
+          status: { not: TicketStatus.CLOSED },
+        },
+        data: {
+          priority: newPriority,
+          category: newCategory,
+        },
+      });
+
+      if (result.count === 0) {
+        throw new ConflictException('Ticket has changed. Please try again.');
+      }
+
+      await this.activityService.record(tx, {
+        ticketId,
+        actorId: user.id,
+        action: ActivityAction.TICKET_CLASSIFICATION_CHANGED,
+        metadata: {
+          previousPriority: ticket.priority,
+          newPriority,
+          previousCategory: ticket.category,
+          newCategory,
+        },
+      });
+
+      return {
         id: ticketId,
-        ...this.ticketAccess.buildManagementScope(user),
-      },
-      data: {
-        category: dto.category,
-        priority: dto.priority,
-      },
+        priority: newPriority,
+        category: newCategory,
+      };
     });
-
-    if (!updatedTicket) {
-      throw new ConflictException('Ticket changed; reload and try again');
-    }
-
-    return updatedTicket;
   }
-    */
   //helper methods
 
   private buildTicketFilters(dto: TicketListDto): Prisma.TicketWhereInput {

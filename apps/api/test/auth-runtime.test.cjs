@@ -3,6 +3,7 @@
 const {
   createTestApp,
   withRollbackDatabase,
+  withDatabaseClient,
   sessionCookie: getSessionCookie,
 } = require('./helpers/auth-runtime.cjs');
 const assert = require('node:assert/strict');
@@ -10,6 +11,13 @@ const { randomUUID } = require('node:crypto');
 const { test } = require('node:test');
 const request = require('supertest');
 const argon2 = require('argon2');
+const { TicketsService } = require('../src/tickets/tickets.service.ts');
+
+const {
+  TicketAccessService,
+} = require('../src/tickets/ticket-access.service.ts');
+
+const { ActivityService } = require('../src/activity/activity.service.ts');
 test(
   'Better Auth runtime lifecycle (rollback-only database)',
   { timeout: 120000 },
@@ -423,6 +431,7 @@ async function runAuthLifecycle(suite, app, tx) {
     },
   );
 
+  // 4. Customer tickets and staff queue access
   const ticketTag = randomUUID();
   let ownTicketId;
   let secondTicketId;
@@ -592,7 +601,133 @@ async function runAuthLifecycle(suite, app, tx) {
     await send('get', '/tickets/queue').expect(401);
   });
 
-  // 4. Staff management: creation, listing, login and session revocation
+  // 5. Ticket management and activity history
+  await suite.test('ticket lifecycle and activity history', async () => {
+    const agent = await tx.user.create({
+      data: {
+        name: 'Second Agent',
+        email: `${randomUUID()}@example.invalid`,
+        role: 'AGENT',
+        active: false,
+      },
+    });
+
+    const setRole = (role) =>
+      tx.user.update({
+        where: { id: userId },
+        data: { role },
+      });
+
+    const write = (method, path) =>
+      send(method, path).set('Cookie', cookie).set('X-CSRF-Protection', '1');
+
+    const response = await write('post', '/tickets')
+      .send({
+        subject: 'Ticket lifecycle test',
+        description: 'Testing ticket management operations.',
+      })
+      .expect(201);
+
+    const ticketId = response.body.id;
+    const path = `/tickets/${ticketId}`;
+
+    try {
+      // Customer cannot claim or view activity
+      await write('post', `${path}/claim`).expect(403);
+
+      await send('get', `${path}/activity`).set('Cookie', cookie).expect(403);
+
+      // Agent claims ticket
+      await setRole('AGENT');
+
+      await write('post', `${path}/claim`).expect(200);
+
+      // Duplicate claim
+      await write('post', `${path}/claim`).expect(409);
+
+      // Agent cannot perform admin assignment
+      await write('patch', `${path}/assign`)
+        .send({ agentId: agent.id })
+        .expect(403);
+
+      // Invalid status transition
+      await write('patch', `${path}/status`)
+        .send({ status: 'RESOLVED' })
+        .expect(409);
+
+      // Valid status transition
+      await write('patch', `${path}/status`)
+        .send({ status: 'IN_PROGRESS' })
+        .expect(200);
+
+      // Partial classification update
+      const classification = await write('patch', `${path}/classification`)
+        .send({ priority: 'HIGH' })
+        .expect(200);
+
+      assert.equal(classification.body.priority, 'HIGH');
+      assert.equal(classification.body.category, 'UNCATEGORIZED');
+
+      // Invalid classification requests
+      await write('patch', `${path}/classification`).send({}).expect(400);
+
+      await write('patch', `${path}/classification`)
+        .send({ priority: null })
+        .expect(400);
+
+      // Admin reassignment
+      await setRole('ADMIN');
+
+      // Disabled agent cannot be assigned
+      await write('patch', `${path}/assign`)
+        .send({ agentId: agent.id })
+        .expect(400);
+
+      await tx.user.update({
+        where: { id: agent.id },
+        data: { active: true },
+      });
+
+      await write('patch', `${path}/assign`)
+        .send({ agentId: agent.id })
+        .expect(200);
+
+      // Previous agent loses management permission
+      await setRole('AGENT');
+
+      await write('patch', `${path}/status`)
+        .send({ status: 'RESOLVED' })
+        .expect(404);
+
+      await write('patch', `${path}/classification`)
+        .send({ priority: 'URGENT' })
+        .expect(404);
+
+      // Agent can still view history
+      const history = await send('get', `${path}/activity`)
+        .set('Cookie', cookie)
+        .expect(200);
+
+      assert.equal(history.body.meta.total, 5);
+
+      const actions = history.body.data.map((activity) => activity.action);
+
+      assert.deepEqual(
+        actions.sort(),
+        [
+          'TICKET_CREATED',
+          'TICKET_CLAIMED',
+          'TICKET_STATUS_CHANGED',
+          'TICKET_CLASSIFICATION_CHANGED',
+          'TICKET_REASSIGNED',
+        ].sort(),
+      );
+    } finally {
+      await setRole('CUSTOMER');
+    }
+  });
+
+  // 6. Staff management: creation, listing, login and session revocation
   let agentId;
   let agentCookie;
   let secondAgentCookie;
@@ -684,7 +819,7 @@ async function runAuthLifecycle(suite, app, tx) {
     }
   });
 
-  // 5. Account disabling, logout and session expiry
+  // 7. Account disabling, logout and session expiry
   await suite.test(
     'disabled account cannot reuse its session or create a new one',
     async () => {
@@ -796,3 +931,140 @@ async function runAuthLifecycle(suite, app, tx) {
     },
   );
 }
+
+// Separate connections exercise actual database contention; fixtures are cleaned up.
+test(
+  'concurrent claiming and transaction rollback',
+  { timeout: 120000 },
+  async () => {
+    await withDatabaseClient(async (prisma) => {
+      const [database] = await prisma.$queryRaw`
+      SELECT current_database() AS db,
+             current_schema() AS schema
+    `;
+
+      assert.equal(database.db, 'ai_support_better_auth');
+      assert.equal(database.schema, 'public');
+
+      const customerId = randomUUID();
+      const agentA = randomUUID();
+      const agentB = randomUUID();
+
+      const ticketId = randomUUID();
+      const rollbackTicketId = randomUUID();
+
+      const userIds = [customerId, agentA, agentB];
+      const ticketIds = [ticketId, rollbackTicketId];
+
+      const activityService = new ActivityService(prisma);
+
+      const service = new TicketsService(
+        prisma,
+        new TicketAccessService(),
+        activityService,
+      );
+
+      try {
+        // Create isolated test records
+        await prisma.user.createMany({
+          data: userIds.map((id) => ({
+            id,
+            name: 'Concurrency Test User',
+            email: `${id}@example.invalid`,
+            role: id === customerId ? 'CUSTOMER' : 'AGENT',
+            active: true,
+          })),
+        });
+
+        await prisma.ticket.createMany({
+          data: ticketIds.map((id) => ({
+            id,
+            customerId,
+            subject: 'Concurrency test',
+            description: 'Testing atomic ticket claiming.',
+          })),
+        });
+
+        // Concurrent service calls
+        const results = await Promise.allSettled([
+          service.claimTicket(ticketId, agentA),
+          service.claimTicket(ticketId, agentB),
+        ]);
+
+        const successes = results.filter((r) => r.status === 'fulfilled');
+
+        const failures = results.filter((r) => r.status === 'rejected');
+
+        assert.equal(successes.length, 1);
+        assert.equal(failures.length, 1);
+        assert.equal(failures[0].reason.getStatus(), 409);
+
+        const ticket = await prisma.ticket.findUnique({
+          where: { id: ticketId },
+        });
+
+        assert.equal(
+          ticket.assignedAgentId,
+          successes[0].value.assignedAgentId,
+        );
+
+        const activities = await prisma.activityLog.findMany({
+          where: {
+            ticketId,
+            action: 'TICKET_CLAIMED',
+          },
+        });
+
+        assert.equal(activities.length, 1);
+        assert.equal(activities[0].actorId, ticket.assignedAgentId);
+
+        // Simulate failure after writing the activity
+        const failingActivityService = {
+          async record(tx, input) {
+            await activityService.record(tx, input);
+            throw new Error('SIMULATED_FAILURE');
+          },
+        };
+
+        const failingService = new TicketsService(
+          prisma,
+          new TicketAccessService(),
+          failingActivityService,
+        );
+
+        await assert.rejects(
+          failingService.claimTicket(rollbackTicketId, agentA),
+          /SIMULATED_FAILURE/,
+        );
+
+        const rollbackTicket = await prisma.ticket.findUnique({
+          where: { id: rollbackTicketId },
+        });
+
+        assert.equal(rollbackTicket.assignedAgentId, null);
+
+        assert.equal(
+          await prisma.activityLog.count({
+            where: { ticketId: rollbackTicketId },
+          }),
+          0,
+        );
+      } finally {
+        // Delete only the records created by this test
+        await prisma.$transaction(async (tx) => {
+          await tx.activityLog.deleteMany({
+            where: { ticketId: { in: ticketIds } },
+          });
+
+          await tx.ticket.deleteMany({
+            where: { id: { in: ticketIds } },
+          });
+
+          await tx.user.deleteMany({
+            where: { id: { in: userIds } },
+          });
+        });
+      }
+    });
+  },
+);
