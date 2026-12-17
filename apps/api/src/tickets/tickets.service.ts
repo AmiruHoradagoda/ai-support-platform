@@ -1,23 +1,27 @@
 import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
+  // BadRequestException,
+  // ConflictException,
+  // ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
-import { ROLES } from '../auth/types/role';
+// import { ROLES } from '../auth/types/role';
 import { PrismaService } from '../prisma/prisma.service';
 import type { Prisma } from '../generated/prisma/client';
 import { CreateTicketDto } from './dto/create-ticket.dto';
-import { ChangeTicketStatusDto } from './dto/change-ticket-status.dto';
-import { TicketStatus } from '../generated/prisma/enums';
-import { UpdateTicketClassificationDto } from './dto/update-ticket-classification.dto';
+// import { ChangeTicketStatusDto } from './dto/change-ticket-status.dto';
+// import { TicketStatus } from '../generated/prisma/enums';
+// import { UpdateTicketClassificationDto } from './dto/update-ticket-classification.dto';
 import { TicketListDto, TicketQueueDto } from './dto/ticket-list.dto';
+import { TicketAccessService } from './ticket-access.service';
 
 @Injectable()
 export class TicketsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ticketAccess: TicketAccessService,
+  ) {}
 
   async createTicket(customerId: string, dto: CreateTicketDto) {
     return await this.prisma.ticket.create({
@@ -44,8 +48,7 @@ export class TicketsService {
           skip: (page - 1) * limit,
           take: limit,
 
-          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-
+          orderBy: this.buildTicketOrder(dto),
           select: {
             id: true,
             subject: true,
@@ -144,20 +147,8 @@ export class TicketsService {
   async getTicketDetails(ticketId: string, user: AuthenticatedUser) {
     const where: Prisma.TicketWhereInput = {
       id: ticketId,
+      ...this.ticketAccess.buildReadScope(user),
     };
-
-    switch (user.role) {
-      case ROLES.CUSTOMER:
-        where.customerId = user.id;
-        break;
-
-      case ROLES.AGENT:
-      case ROLES.ADMIN:
-        break;
-
-      default:
-        throw new ForbiddenException('Insufficient permissions');
-    }
 
     const ticket = await this.prisma.ticket.findFirst({
       where,
@@ -181,21 +172,7 @@ export class TicketsService {
 
     return ticket;
   }
-
-  async getTicket(ticketId: string, user: AuthenticatedUser) {
-    const ticket = await this.getTicketDetails(ticketId, user);
-
-    if (
-      user.role === ROLES.AGENT &&
-      ticket.assignedAgentId !== null &&
-      ticket.assignedAgentId !== user.id
-    ) {
-      throw new ForbiddenException('You do not have access to this ticket');
-    }
-
-    return ticket;
-  }
-
+  /*
   async claimTicket(ticketId: string, agentId: string) {
     const [ticket] = await this.prisma.ticket.updateManyAndReturn({
       where: { id: ticketId, assignedAgentId: null },
@@ -285,21 +262,14 @@ export class TicketsService {
     dto: UpdateTicketClassificationDto,
     user: AuthenticatedUser,
   ) {
-    if (user.role !== ROLES.AGENT && user.role !== ROLES.ADMIN) {
-      throw new ForbiddenException(
-        'Only support staff can update ticket classification',
-      );
-    }
-
     if (dto.category === undefined && dto.priority === undefined) {
       throw new BadRequestException('Provide a category or priority');
     }
 
-    const ticket = await this.getTicket(ticketId, user);
     const [updatedTicket] = await this.prisma.ticket.updateManyAndReturn({
       where: {
         id: ticketId,
-        assignedAgentId: ticket.assignedAgentId,
+        ...this.ticketAccess.buildManagementScope(user),
       },
       data: {
         category: dto.category,
@@ -313,6 +283,8 @@ export class TicketsService {
 
     return updatedTicket;
   }
+    */
+  //helper methods
 
   private buildTicketFilters(dto: TicketListDto): Prisma.TicketWhereInput {
     const where: Prisma.TicketWhereInput = {};

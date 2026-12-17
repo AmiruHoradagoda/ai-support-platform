@@ -423,6 +423,163 @@ async function runAuthLifecycle(suite, app, tx) {
     },
   );
 
+  const ticketTag = randomUUID();
+  let ownTicketId;
+  let secondTicketId;
+  let otherTicketId;
+
+  await suite.test('customer can create tickets securely', async () => {
+    const create = () =>
+      send('post', '/tickets')
+        .set('Cookie', cookie)
+        .set('X-CSRF-Protection', '1');
+    const payload = {
+      subject: `Login issue ${ticketTag}`,
+      description: 'Unable to access my account.',
+    };
+    const response = await create().send(payload).expect(201);
+    ownTicketId = response.body.id;
+    assert.equal(response.body.customerId, userId);
+    assert.equal(response.body.status, 'OPEN');
+    assert.equal(response.body.priority, 'NORMAL');
+    assert.equal(response.body.category, 'UNCATEGORIZED');
+    assert.equal(response.body.assignedAgentId, null);
+
+    // Reject ownership and priority manipulation.
+    await create()
+      .send({ ...payload, customerId: randomUUID() })
+      .expect(400);
+    await create()
+      .send({ ...payload, priority: 'URGENT' })
+      .expect(400);
+    await create().send({ subject: 'Hi', description: 'Short' }).expect(400);
+    await send('post', '/tickets')
+      .set('Cookie', cookie)
+      .unset('X-CSRF-Protection')
+      .send(payload)
+      .expect(403);
+  });
+
+  await suite.test(
+    'customers cannot access other customer tickets',
+    async () => {
+      const otherCustomer = await tx.user.create({
+        data: {
+          name: 'Other Customer',
+          email: `${randomUUID()}@example.invalid`,
+          role: 'CUSTOMER',
+        },
+      });
+      const otherTicket = await tx.ticket.create({
+        data: {
+          customerId: otherCustomer.id,
+          subject: `Payment issue ${ticketTag}`,
+          description: 'Another customer problem.',
+        },
+      });
+      otherTicketId = otherTicket.id;
+
+      const ownTicket = await send('get', `/tickets/${ownTicketId}`)
+        .set('Cookie', cookie)
+        .expect(200);
+      assert.equal(ownTicket.body.id, ownTicketId);
+      await send('get', `/tickets/${otherTicketId}`)
+        .set('Cookie', cookie)
+        .expect(404);
+      await send('get', `/tickets/${randomUUID()}`)
+        .set('Cookie', cookie)
+        .expect(404);
+      await send('get', '/tickets/invalid-id')
+        .set('Cookie', cookie)
+        .expect(400);
+      const result = await send('get', '/tickets')
+        .set('Cookie', cookie)
+        .query({ search: otherTicketId })
+        .expect(200);
+      assert.equal(result.body.meta.total, 0);
+      assert.deepEqual(result.body.data, []);
+    },
+  );
+
+  await suite.test(
+    'ticket filtering and pagination respect ownership',
+    async () => {
+      const secondTicket = await tx.ticket.create({
+        data: {
+          customerId: userId,
+          subject: `Account issue ${ticketTag}`,
+          description: 'Account requires assistance.',
+          priority: 'HIGH',
+        },
+      });
+      secondTicketId = secondTicket.id;
+      const list = () => send('get', '/tickets').set('Cookie', cookie);
+      const response = await list()
+        .query({
+          search: ticketTag,
+          status: 'OPEN',
+          sortBy: 'priority',
+          sortOrder: 'desc',
+          page: 1,
+          limit: 1,
+        })
+        .expect(200);
+      assert.equal(response.body.data.length, 1);
+      assert.equal(response.body.meta.total, 2);
+      assert.equal(response.body.meta.totalPages, 2);
+      assert.equal(response.body.data[0].id, secondTicketId);
+      const secondPage = await list()
+        .query({
+          search: ticketTag,
+          sortBy: 'priority',
+          sortOrder: 'desc',
+          page: 2,
+          limit: 1,
+        })
+        .expect(200);
+      assert.equal(secondPage.body.data[0].id, ownTicketId);
+      await list().query({ page: 0 }).expect(400);
+      await list().query({ limit: 101 }).expect(400);
+      await list().query({ status: 'INVALID' }).expect(400);
+      await list().query({ sortBy: 'invalid' }).expect(400);
+    },
+  );
+
+  await suite.test('only staff can access the ticket queue', async () => {
+    const queue = () => send('get', '/tickets/queue').set('Cookie', cookie);
+    await queue().expect(403);
+    try {
+      for (const role of ['AGENT', 'ADMIN']) {
+        await tx.user.update({ where: { id: userId }, data: { role } });
+        const response = await queue()
+          .query({ search: ticketTag, assignment: 'unassigned' })
+          .expect(200);
+        assert.equal(response.body.meta.total, 3);
+        const ids = response.body.data.map((ticket) => ticket.id);
+        assert.ok(ids.includes(ownTicketId));
+        assert.ok(ids.includes(secondTicketId));
+        assert.ok(ids.includes(otherTicketId));
+        await send('get', `/tickets/${otherTicketId}`)
+          .set('Cookie', cookie)
+          .expect(200);
+        await send('post', '/tickets')
+          .set('Cookie', cookie)
+          .set('X-CSRF-Protection', '1')
+          .send({
+            subject: 'Unauthorized ticket',
+            description: 'Staff cannot create tickets.',
+          })
+          .expect(403);
+      }
+    } finally {
+      await tx.user.update({
+        where: { id: userId },
+        data: { role: 'CUSTOMER' },
+      });
+    }
+    await send('get', '/tickets/queue').expect(401);
+  });
+
   // 4. Staff management: creation, listing, login and session revocation
   let agentId;
   let agentCookie;
@@ -613,6 +770,7 @@ async function runAuthLifecycle(suite, app, tx) {
     async () => {
       const login = await signIn().expect(200);
       const deletedCookie = getSessionCookie(login);
+      await tx.ticket.deleteMany({ where: { customerId: userId } });
       await tx.user.delete({ where: { id: userId } });
       await send('get', '/testing/security/admin')
         .set('Cookie', deletedCookie)

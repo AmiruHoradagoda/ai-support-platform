@@ -4,7 +4,7 @@ import {
   Get,
   Param,
   ParseUUIDPipe,
-  Patch,
+  // Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -14,9 +14,9 @@ import { TicketsService } from './tickets.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { CreateTicketDto } from './dto/create-ticket.dto';
-import { AssignTicketDto } from './dto/assign-ticket.dto';
-import { ChangeTicketStatusDto } from './dto/change-ticket-status.dto';
-import { UpdateTicketClassificationDto } from './dto/update-ticket-classification.dto';
+// import { AssignTicketDto } from './dto/assign-ticket.dto';
+// import { ChangeTicketStatusDto } from './dto/change-ticket-status.dto';
+// import { UpdateTicketClassificationDto } from './dto/update-ticket-classification.dto';
 import { TicketListDto, TicketQueueDto } from './dto/ticket-list.dto';
 
 @Controller('tickets')
@@ -42,7 +42,7 @@ export class TicketsController {
 
   @Get('queue')
   @Roles(ROLES.AGENT, ROLES.ADMIN)
-  listTicketQueue(dto: TicketQueueDto) {
+  listTicketQueue(@Query() dto: TicketQueueDto) {
     return this.ticketsService.listTicketQueue(dto);
   }
 
@@ -55,41 +55,41 @@ export class TicketsController {
     return this.ticketsService.getTicketDetails(ticketId, user);
   }
 
-  @Post(':ticketId/claim')
-  @Roles(ROLES.AGENT)
-  claimTicket(
-    @Param('ticketId', ParseUUIDPipe) ticketId: string,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.ticketsService.claimTicket(ticketId, user.id);
-  }
+  // @Post(':ticketId/claim')
+  // @Roles(ROLES.AGENT)
+  // claimTicket(
+  //   @Param('ticketId', ParseUUIDPipe) ticketId: string,
+  //   @CurrentUser() user: AuthenticatedUser,
+  // ) {
+  //   return this.ticketsService.claimTicket(ticketId, user.id);
+  // }
 
-  @Patch(':ticketId/assign')
-  @Roles(ROLES.ADMIN)
-  assignTicket(
-    @Param('ticketId', ParseUUIDPipe) ticketId: string,
-    @Body() dto: AssignTicketDto,
-  ) {
-    return this.ticketsService.assignTicket(ticketId, dto.agentId);
-  }
+  // @Patch(':ticketId/assign')
+  // @Roles(ROLES.ADMIN)
+  // assignTicket(
+  //   @Param('ticketId', ParseUUIDPipe) ticketId: string,
+  //   @Body() dto: AssignTicketDto,
+  // ) {
+  //   return this.ticketsService.assignTicket(ticketId, dto.agentId);
+  // }
 
-  @Patch(':ticketId/status')
-  @Roles(ROLES.AGENT, ROLES.ADMIN)
-  changeTicketStatus(
-    @Param('ticketId', ParseUUIDPipe) ticketId: string,
-    @Body() dto: ChangeTicketStatusDto,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.ticketsService.changeTicketStatus(ticketId, dto, user);
-  }
+  // @Patch(':ticketId/status')
+  // @Roles(ROLES.AGENT, ROLES.ADMIN)
+  // changeTicketStatus(
+  //   @Param('ticketId', ParseUUIDPipe) ticketId: string,
+  //   @Body() dto: ChangeTicketStatusDto,
+  //   @CurrentUser() user: AuthenticatedUser,
+  // ) {
+  //   return this.ticketsService.changeTicketStatus(ticketId, dto, user);
+  // }
 
-  @Patch(':ticketId/classification')
-  @Roles(ROLES.AGENT, ROLES.ADMIN)
-  updateTicketClassification(
-    @Param('ticketId', ParseUUIDPipe) ticketId: string,
-    @Body() dto: UpdateTicketClassificationDto,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.ticketsService.updateTicketClassification(ticketId, dto, user);
-  }
+  // @Patch(':ticketId/classification')
+  // @Roles(ROLES.AGENT, ROLES.ADMIN)
+  // updateTicketClassification(
+  //   @Param('ticketId', ParseUUIDPipe) ticketId: string,
+  //   @Body() dto: UpdateTicketClassificationDto,
+  //   @CurrentUser() user: AuthenticatedUser,
+  // ) {
+  //   return this.ticketsService.updateTicketClassification(ticketId, dto, user);
+  // }
 }
