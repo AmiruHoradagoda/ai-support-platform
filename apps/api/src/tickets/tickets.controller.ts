@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  NotImplementedException,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -15,10 +14,10 @@ import { TicketsService } from './tickets.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { CreateTicketDto } from './dto/create-ticket.dto';
-import { TicketPaginationDto } from './dto/ticket-pagination.dto';
 import { AssignTicketDto } from './dto/assign-ticket.dto';
 import { ChangeTicketStatusDto } from './dto/change-ticket-status.dto';
 import { UpdateTicketClassificationDto } from './dto/update-ticket-classification.dto';
+import { TicketListDto, TicketQueueDto } from './dto/ticket-list.dto';
 
 @Controller('tickets')
 export class TicketsController {
@@ -35,28 +34,25 @@ export class TicketsController {
   @Get()
   @Roles(ROLES.CUSTOMER)
   listMyTickets(
-    @Query() dto: TicketPaginationDto,
+    @Query() dto: TicketListDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.ticketsService.listMyTickets(user.id, dto);
   }
 
-  // Keep the static queue route before the ticketId route.
   @Get('queue')
   @Roles(ROLES.AGENT, ROLES.ADMIN)
-  getSupportQueue(): never {
-    throw new NotImplementedException(
-      'Support queue retrieval is not implemented',
-    );
+  listTicketQueue(dto: TicketQueueDto) {
+    return this.ticketsService.listTicketQueue(dto);
   }
 
   @Get(':ticketId')
   @Roles(ROLES.CUSTOMER, ROLES.AGENT, ROLES.ADMIN)
-  getTicket(
+  getTicketDetails(
     @Param('ticketId', ParseUUIDPipe) ticketId: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.ticketsService.getTicket(ticketId, user);
+    return this.ticketsService.getTicketDetails(ticketId, user);
   }
 
   @Post(':ticketId/claim')

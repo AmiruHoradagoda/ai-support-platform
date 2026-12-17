@@ -8,11 +8,12 @@ import {
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { ROLES } from '../auth/types/role';
 import { PrismaService } from '../prisma/prisma.service';
+import type { Prisma } from '../generated/prisma/client';
 import { CreateTicketDto } from './dto/create-ticket.dto';
-import { TicketPaginationDto } from './dto/ticket-pagination.dto';
 import { ChangeTicketStatusDto } from './dto/change-ticket-status.dto';
 import { TicketStatus } from '../generated/prisma/enums';
 import { UpdateTicketClassificationDto } from './dto/update-ticket-classification.dto';
+import { TicketListDto, TicketQueueDto } from './dto/ticket-list.dto';
 
 @Injectable()
 export class TicketsService {
@@ -27,10 +28,11 @@ export class TicketsService {
       },
     });
   }
-  async listMyTickets(customerId: string, dto: TicketPaginationDto) {
+  async listMyTickets(customerId: string, dto: TicketListDto) {
     const { page, limit } = dto;
 
-    const where = {
+    const where: Prisma.TicketWhereInput = {
+      ...this.buildTicketFilters(dto),
       customerId,
     };
 
@@ -74,23 +76,120 @@ export class TicketsService {
       },
     };
   }
-  async getTicket(ticketId: string, user: AuthenticatedUser) {
-    const ticket = await this.prisma.ticket.findUnique({
-      where: { id: ticketId },
+  async listTicketQueue(dto: TicketQueueDto) {
+    const { page, limit } = dto;
+    const where = this.buildTicketFilters(dto);
+    if (dto.assignment === 'unassigned') {
+      where.assignedAgentId = null;
+    }
+
+    if (dto.assignment === 'assigned') {
+      where.assignedAgentId = {
+        not: null,
+      };
+    }
+    const [tickets, total] = await this.prisma.$transaction(
+      async (tx) => {
+        const tickets = await tx.ticket.findMany({
+          where,
+          skip: (page - 1) * limit,
+          take: limit,
+          orderBy: this.buildTicketOrder(dto),
+
+          select: {
+            id: true,
+            subject: true,
+            status: true,
+            priority: true,
+            category: true,
+            createdAt: true,
+            updatedAt: true,
+
+            customer: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+
+            assignedAgent: {
+              select: {
+                id: true,
+                name: true,
+                active: true,
+              },
+            },
+          },
+        });
+
+        const total = await tx.ticket.count({ where });
+
+        return [tickets, total] as const;
+      },
+      {
+        isolationLevel: 'RepeatableRead',
+      },
+    );
+
+    return {
+      data: tickets,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+  async getTicketDetails(ticketId: string, user: AuthenticatedUser) {
+    const where: Prisma.TicketWhereInput = {
+      id: ticketId,
+    };
+
+    switch (user.role) {
+      case ROLES.CUSTOMER:
+        where.customerId = user.id;
+        break;
+
+      case ROLES.AGENT:
+      case ROLES.ADMIN:
+        break;
+
+      default:
+        throw new ForbiddenException('Insufficient permissions');
+    }
+
+    const ticket = await this.prisma.ticket.findFirst({
+      where,
+      select: {
+        id: true,
+        customerId: true,
+        assignedAgentId: true,
+        subject: true,
+        description: true,
+        status: true,
+        priority: true,
+        category: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     });
 
     if (!ticket) {
       throw new NotFoundException('Ticket not found');
     }
 
-    const canAccess =
-      user.role === ROLES.ADMIN ||
-      (user.role === ROLES.CUSTOMER && ticket.customerId === user.id) ||
-      (user.role === ROLES.AGENT &&
-        (ticket.assignedAgentId === null ||
-          ticket.assignedAgentId === user.id));
+    return ticket;
+  }
 
-    if (!canAccess) {
+  async getTicket(ticketId: string, user: AuthenticatedUser) {
+    const ticket = await this.getTicketDetails(ticketId, user);
+
+    if (
+      user.role === ROLES.AGENT &&
+      ticket.assignedAgentId !== null &&
+      ticket.assignedAgentId !== user.id
+    ) {
       throw new ForbiddenException('You do not have access to this ticket');
     }
 
@@ -213,5 +312,59 @@ export class TicketsService {
     }
 
     return updatedTicket;
+  }
+
+  private buildTicketFilters(dto: TicketListDto): Prisma.TicketWhereInput {
+    const where: Prisma.TicketWhereInput = {};
+
+    if (dto.status) {
+      where.status = dto.status;
+    }
+
+    if (dto.priority) {
+      where.priority = dto.priority;
+    }
+
+    if (dto.category) {
+      where.category = dto.category;
+    }
+
+    if (dto.search) {
+      const search = dto.search.replace(/[\\%_]/g, '\\$&');
+
+      where.OR = [
+        {
+          subject: {
+            contains: search,
+            mode: 'insensitive',
+          },
+        },
+      ];
+
+      const isUUID =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          dto.search,
+        );
+
+      if (isUUID) {
+        where.OR.push({
+          id: dto.search,
+        });
+      }
+    }
+
+    return where;
+  }
+  private buildTicketOrder(
+    dto: TicketListDto,
+  ): Prisma.TicketOrderByWithRelationInput[] {
+    return [
+      {
+        [dto.sortBy]: dto.sortOrder,
+      },
+      {
+        id: 'asc',
+      },
+    ];
   }
 }
