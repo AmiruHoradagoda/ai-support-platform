@@ -2,9 +2,11 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
-  // Patch,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -18,6 +20,7 @@ import { CreateTicketDto } from './dto/create-ticket.dto';
 // import { ChangeTicketStatusDto } from './dto/change-ticket-status.dto';
 // import { UpdateTicketClassificationDto } from './dto/update-ticket-classification.dto';
 import { TicketListDto, TicketQueueDto } from './dto/ticket-list.dto';
+import { AssignTicketDto } from './dto/assign-ticket.dto';
 
 @Controller('tickets')
 export class TicketsController {
@@ -55,23 +58,25 @@ export class TicketsController {
     return this.ticketsService.getTicketDetails(ticketId, user);
   }
 
-  // @Post(':ticketId/claim')
-  // @Roles(ROLES.AGENT)
-  // claimTicket(
-  //   @Param('ticketId', ParseUUIDPipe) ticketId: string,
-  //   @CurrentUser() user: AuthenticatedUser,
-  // ) {
-  //   return this.ticketsService.claimTicket(ticketId, user.id);
-  // }
+  @Post(':ticketId/claim')
+  @HttpCode(HttpStatus.OK) // to override default 201 to 200
+  @Roles(ROLES.AGENT)
+  claimTicket(
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.ticketsService.claimTicket(ticketId, user.id);
+  }
 
-  // @Patch(':ticketId/assign')
-  // @Roles(ROLES.ADMIN)
-  // assignTicket(
-  //   @Param('ticketId', ParseUUIDPipe) ticketId: string,
-  //   @Body() dto: AssignTicketDto,
-  // ) {
-  //   return this.ticketsService.assignTicket(ticketId, dto.agentId);
-  // }
+  @Patch(':ticketId/assign')
+  @Roles(ROLES.ADMIN)
+  assignTicket(
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @Body() dto: AssignTicketDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.ticketsService.assignTicket(ticketId, user.id, dto);
+  }
 
   // @Patch(':ticketId/status')
   // @Roles(ROLES.AGENT, ROLES.ADMIN)

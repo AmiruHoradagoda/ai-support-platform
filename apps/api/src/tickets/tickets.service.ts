@@ -1,22 +1,22 @@
 import {
-  // BadRequestException,
-  // ConflictException,
+  BadRequestException,
+  ConflictException,
   // ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
-// import { ROLES } from '../auth/types/role';
+import { ROLES } from '../auth/types/role';
 import { PrismaService } from '../prisma/prisma.service';
 import type { Prisma } from '../generated/prisma/client';
-import { ActivityAction } from '../generated/prisma/enums';
+import { ActivityAction, TicketStatus } from '../generated/prisma/enums';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 // import { ChangeTicketStatusDto } from './dto/change-ticket-status.dto';
-// import { TicketStatus } from '../generated/prisma/enums';
 // import { UpdateTicketClassificationDto } from './dto/update-ticket-classification.dto';
 import { TicketListDto, TicketQueueDto } from './dto/ticket-list.dto';
 import { TicketAccessService } from './ticket-access.service';
 import { ActivityService } from '../activity/activity.service';
+import { AssignTicketDto } from './dto/assign-ticket.dto';
 
 @Injectable()
 export class TicketsService {
@@ -188,50 +188,123 @@ export class TicketsService {
 
     return ticket;
   }
-  /*
+
   async claimTicket(ticketId: string, agentId: string) {
-    const [ticket] = await this.prisma.ticket.updateManyAndReturn({
-      where: { id: ticketId, assignedAgentId: null },
-      data: { assignedAgentId: agentId },
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.ticket.updateMany({
+        where: {
+          id: ticketId,
+          assignedAgentId: null,
+          status: {
+            not: TicketStatus.CLOSED,
+          },
+        },
+        data: {
+          assignedAgentId: agentId,
+        },
+      });
+
+      if (result.count === 0) {
+        const ticket = await tx.ticket.findUnique({
+          where: { id: ticketId },
+          select: { id: true },
+        });
+
+        if (!ticket) {
+          throw new NotFoundException('Ticket not found');
+        }
+
+        throw new ConflictException(
+          'Ticket is no longer available for claiming',
+        );
+      }
+
+      await this.activityService.record(tx, {
+        ticketId,
+        actorId: agentId,
+        action: ActivityAction.TICKET_CLAIMED,
+        metadata: {
+          previousAgentId: null,
+          newAgentId: agentId,
+        },
+      });
+
+      return {
+        id: ticketId,
+        assignedAgentId: agentId,
+      };
     });
-
-    if (ticket) {
-      return ticket;
-    }
-
-    const existingTicket = await this.prisma.ticket.findUnique({
-      where: { id: ticketId },
-      select: { id: true },
-    });
-
-    if (!existingTicket) {
-      throw new NotFoundException('Ticket not found');
-    }
-
-    throw new ConflictException('Ticket is already assigned');
   }
 
-  async assignTicket(ticketId: string, agentId: string) {
-    const agent = await this.prisma.user.findUnique({
-      where: { id: agentId },
-      select: { role: true, active: true },
+  async assignTicket(ticketId: string, adminId: string, dto: AssignTicketDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const ticket = await tx.ticket.findUnique({
+        where: { id: ticketId },
+      });
+
+      if (!ticket) {
+        throw new NotFoundException('Ticket not found');
+      }
+
+      if (ticket.status === TicketStatus.CLOSED) {
+        throw new ConflictException('Ticket is closed');
+      }
+
+      const agent = await tx.user.findFirst({
+        where: {
+          id: dto.agentId,
+          role: ROLES.AGENT,
+          active: true,
+        },
+        select: { id: true },
+      });
+
+      if (!agent) {
+        throw new BadRequestException('An active agent is required');
+      }
+
+      if (ticket.assignedAgentId === agent.id) {
+        return {
+          id: ticketId,
+          assignedAgentId: agent.id,
+        };
+      }
+
+      const result = await tx.ticket.updateMany({
+        where: {
+          id: ticketId,
+          assignedAgentId: ticket.assignedAgentId,
+          status: { not: TicketStatus.CLOSED },
+        },
+        data: {
+          assignedAgentId: agent.id,
+        },
+      });
+
+      if (result.count === 0) {
+        throw new ConflictException('Ticket has changed. Please try again.');
+      }
+
+      await this.activityService.record(tx, {
+        ticketId,
+        actorId: adminId,
+        action:
+          ticket.assignedAgentId === null
+            ? ActivityAction.TICKET_ASSIGNED
+            : ActivityAction.TICKET_REASSIGNED,
+        metadata: {
+          previousAgentId: ticket.assignedAgentId,
+          newAgentId: agent.id,
+        },
+      });
+
+      return {
+        id: ticketId,
+        assignedAgentId: agent.id,
+      };
     });
-
-    if (!agent || agent.role !== ROLES.AGENT || !agent.active) {
-      throw new BadRequestException('Target must be an active agent');
-    }
-
-    const [ticket] = await this.prisma.ticket.updateManyAndReturn({
-      where: { id: ticketId },
-      data: { assignedAgentId: agentId },
-    });
-
-    if (!ticket) {
-      throw new NotFoundException('Ticket not found');
-    }
-
-    return ticket;
   }
+  /*
   async changeTicketStatus(
     ticketId: string,
     dto: ChangeTicketStatusDto,
