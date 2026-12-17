@@ -98,6 +98,7 @@ async function withRollbackDatabase(run) {
       prisma.session.count(),
       prisma.verification.count(),
       prisma.ticket.count(),
+      prisma.activityLog.count(),
     ]);
   try {
     const before = await counts();

@@ -445,6 +445,18 @@ async function runAuthLifecycle(suite, app, tx) {
     assert.equal(response.body.category, 'UNCATEGORIZED');
     assert.equal(response.body.assignedAgentId, null);
 
+    const activity = await tx.activityLog.findFirst({
+      where: {
+        ticketId: ownTicketId,
+        action: 'TICKET_CREATED',
+      },
+    });
+    assert.ok(activity);
+    assert.equal(activity.actorId, userId);
+    assert.deepEqual(activity.metadata, {
+      status: 'OPEN',
+    });
+
     // Reject ownership and priority manipulation.
     await create()
       .send({ ...payload, customerId: randomUUID() })
@@ -770,6 +782,11 @@ async function runAuthLifecycle(suite, app, tx) {
     async () => {
       const login = await signIn().expect(200);
       const deletedCookie = getSessionCookie(login);
+      await tx.activityLog.deleteMany({
+        where: {
+          OR: [{ actorId: userId }, { ticket: { customerId: userId } }],
+        },
+      });
       await tx.ticket.deleteMany({ where: { customerId: userId } });
       await tx.user.delete({ where: { id: userId } });
       await send('get', '/testing/security/admin')

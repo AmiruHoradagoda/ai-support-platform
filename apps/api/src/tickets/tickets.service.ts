@@ -9,27 +9,43 @@ import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 // import { ROLES } from '../auth/types/role';
 import { PrismaService } from '../prisma/prisma.service';
 import type { Prisma } from '../generated/prisma/client';
+import { ActivityAction } from '../generated/prisma/enums';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 // import { ChangeTicketStatusDto } from './dto/change-ticket-status.dto';
 // import { TicketStatus } from '../generated/prisma/enums';
 // import { UpdateTicketClassificationDto } from './dto/update-ticket-classification.dto';
 import { TicketListDto, TicketQueueDto } from './dto/ticket-list.dto';
 import { TicketAccessService } from './ticket-access.service';
+import { ActivityService } from '../activity/activity.service';
 
 @Injectable()
 export class TicketsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly ticketAccess: TicketAccessService,
+    private readonly activityService: ActivityService,
   ) {}
 
   async createTicket(customerId: string, dto: CreateTicketDto) {
-    return await this.prisma.ticket.create({
-      data: {
-        customerId,
-        subject: dto.subject,
-        description: dto.description,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const ticket = await tx.ticket.create({
+        data: {
+          customerId,
+          subject: dto.subject,
+          description: dto.description,
+        },
+      });
+
+      await this.activityService.record(tx, {
+        ticketId: ticket.id,
+        actorId: customerId,
+        action: ActivityAction.TICKET_CREATED,
+        metadata: {
+          status: ticket.status,
+        },
+      });
+
+      return ticket;
     });
   }
   async listMyTickets(customerId: string, dto: TicketListDto) {
