@@ -21,6 +21,7 @@ import { CreateTicketDto } from './dto/create-ticket.dto';
 // import { UpdateTicketClassificationDto } from './dto/update-ticket-classification.dto';
 import { TicketListDto, TicketQueueDto } from './dto/ticket-list.dto';
 import { AssignTicketDto } from './dto/assign-ticket.dto';
+import { UpdateTicketStatusDto } from './dto/update-ticket-status.dto';
 
 @Controller('tickets')
 export class TicketsController {
@@ -78,15 +79,15 @@ export class TicketsController {
     return this.ticketsService.assignTicket(ticketId, user.id, dto);
   }
 
-  // @Patch(':ticketId/status')
-  // @Roles(ROLES.AGENT, ROLES.ADMIN)
-  // changeTicketStatus(
-  //   @Param('ticketId', ParseUUIDPipe) ticketId: string,
-  //   @Body() dto: ChangeTicketStatusDto,
-  //   @CurrentUser() user: AuthenticatedUser,
-  // ) {
-  //   return this.ticketsService.changeTicketStatus(ticketId, dto, user);
-  // }
+  @Patch(':ticketId/status')
+  @Roles(ROLES.AGENT, ROLES.ADMIN)
+  updateTicketStatus(
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateTicketStatusDto,
+  ) {
+    return this.ticketsService.updateTicketStatus(ticketId, user, dto);
+  }
 
   // @Patch(':ticketId/classification')
   // @Roles(ROLES.AGENT, ROLES.ADMIN)

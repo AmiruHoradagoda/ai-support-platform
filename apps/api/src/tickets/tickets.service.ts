@@ -11,13 +11,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { Prisma } from '../generated/prisma/client';
 import { ActivityAction, TicketStatus } from '../generated/prisma/enums';
 import { CreateTicketDto } from './dto/create-ticket.dto';
-// import { ChangeTicketStatusDto } from './dto/change-ticket-status.dto';
-// import { UpdateTicketClassificationDto } from './dto/update-ticket-classification.dto';
+import { UpdateTicketClassificationDto } from './dto/update-ticket-classification.dto';
 import { TicketListDto, TicketQueueDto } from './dto/ticket-list.dto';
 import { TicketAccessService } from './ticket-access.service';
 import { ActivityService } from '../activity/activity.service';
 import { AssignTicketDto } from './dto/assign-ticket.dto';
+import { TICKET_STATUS_TRANSITIONS } from './ticket-status-transitions';
 
+import type { UpdateTicketStatusDto } from './dto/update-ticket-status.dto';
 @Injectable()
 export class TicketsService {
   constructor(
@@ -304,48 +305,67 @@ export class TicketsService {
       };
     });
   }
-  /*
-  async changeTicketStatus(
+
+  async updateTicketStatus(
     ticketId: string,
-    dto: ChangeTicketStatusDto,
     user: AuthenticatedUser,
+    dto: UpdateTicketStatusDto,
   ) {
-    if (user.role !== ROLES.AGENT && user.role !== ROLES.ADMIN) {
-      throw new ForbiddenException(
-        'Only support staff can change ticket status',
-      );
-    }
+    const scope = this.ticketAccess.buildManagementScope(user);
 
-    const ticket = await this.getTicket(ticketId, user);
-    const transitions: Record<TicketStatus, readonly TicketStatus[]> = {
-      OPEN: [TicketStatus.IN_PROGRESS],
-      IN_PROGRESS: [TicketStatus.WAITING_FOR_CUSTOMER, TicketStatus.RESOLVED],
-      WAITING_FOR_CUSTOMER: [TicketStatus.IN_PROGRESS, TicketStatus.RESOLVED],
-      RESOLVED: [TicketStatus.IN_PROGRESS, TicketStatus.CLOSED],
-      CLOSED: [],
-    };
+    return this.prisma.$transaction(async (tx) => {
+      const ticket = await tx.ticket.findFirst({
+        where: {
+          id: ticketId,
+          ...scope,
+        },
+      });
 
-    if (!transitions[ticket.status].includes(dto.status)) {
-      throw new BadRequestException(
-        `Cannot change ticket status from ${ticket.status} to ${dto.status}`,
-      );
-    }
+      if (!ticket) {
+        throw new NotFoundException('Ticket not found');
+      }
 
-    const [updatedTicket] = await this.prisma.ticket.updateManyAndReturn({
-      where: {
+      const allowedStatuses = TICKET_STATUS_TRANSITIONS[ticket.status];
+
+      if (!allowedStatuses.includes(dto.status)) {
+        throw new ConflictException(
+          `Cannot transition from ${ticket.status} to ${dto.status}`,
+        );
+      }
+
+      const result = await tx.ticket.updateMany({
+        where: {
+          id: ticketId,
+          ...scope,
+          status: ticket.status,
+        },
+        data: {
+          status: dto.status,
+        },
+      });
+
+      if (result.count === 0) {
+        throw new ConflictException('Ticket has changed. Please try again.');
+      }
+
+      await this.activityService.record(tx, {
+        ticketId,
+        actorId: user.id,
+        action: ActivityAction.TICKET_STATUS_CHANGED,
+        metadata: {
+          previousStatus: ticket.status,
+          newStatus: dto.status,
+        },
+      });
+
+      return {
         id: ticketId,
-        status: ticket.status,
-        assignedAgentId: ticket.assignedAgentId,
-      },
-      data: { status: dto.status },
+        status: dto.status,
+      };
     });
-
-    if (!updatedTicket) {
-      throw new ConflictException('Ticket changed; reload and try again');
-    }
-
-    return updatedTicket;
   }
+  /*
+
   async updateTicketClassification(
     ticketId: string,
     dto: UpdateTicketClassificationDto,
