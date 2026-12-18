@@ -1,16 +1,24 @@
-import { WebSocketGateway } from '@nestjs/websockets';
 import type { IncomingMessage } from 'node:http';
-
-const allowedOrigin = 'http://localhost:3000';
-import { Logger } from '@nestjs/common';
-
+import { Logger, ParseUUIDPipe, UseFilters, UseGuards } from '@nestjs/common';
 import {
-  OnGatewayInit,
+  ConnectedSocket,
+  MessageBody,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  OnGatewayInit,
+  SubscribeMessage,
+  WebSocketGateway,
+  WsException,
 } from '@nestjs/websockets';
+import type { Namespace, Socket } from 'socket.io';
+import { RealtimeAuthService } from '../auth/realtime-auth.service';
+import { RealtimeAuthGuard } from '../auth/guards/realtime-auth.guard';
+import { SafeExceptionFilter } from '../safe-exception.filter';
+import { RealtimeTicketAccessService } from './realtime-ticket-access.service';
+import { AuthenticatedUser } from '../auth/types/authenticated-user';
 
-import type { Socket, Namespace } from 'socket.io';
+const allowedOrigin = 'http://localhost:3000';
+
 @WebSocketGateway({
   namespace: '/support',
 
@@ -19,6 +27,7 @@ import type { Socket, Namespace } from 'socket.io';
     credentials: true,
   },
 
+  // Check the origin during the WebSocket handshake.
   allowRequest: (
     request: IncomingMessage,
     callback: (error: string | null, allowed: boolean) => void,
@@ -26,12 +35,33 @@ import type { Socket, Namespace } from 'socket.io';
     callback(null, request.headers.origin === allowedOrigin);
   },
 })
+@UseGuards(RealtimeAuthGuard)
+@UseFilters(SafeExceptionFilter)
 export class RealtimeGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
   private readonly logger = new Logger(RealtimeGateway.name);
 
+  constructor(
+    private readonly realtimeAuth: RealtimeAuthService,
+    private readonly realtimeTicketAccess: RealtimeTicketAccessService,
+  ) {}
   afterInit(namespace: Namespace) {
+    // Authenticate before accepting the namespace connection.
+    namespace.use((client, next) => {
+      void this.realtimeAuth
+        .authenticate(client)
+        .then((user) => {
+          // Store the authenticated user for event guards and handlers.
+          client.data = { user };
+
+          next();
+        })
+        .catch(() => {
+          next(new Error('Authentication required'));
+        });
+    });
+
     this.logger.log(`Gateway initialized: ${namespace.name}`);
   }
 
@@ -39,11 +69,72 @@ export class RealtimeGateway
     this.logger.log(`Client connected: ${client.id}`);
 
     client.emit('support.ready', {
-      socketId: client.id, //not a user id
+      socketId: client.id,
     });
   }
 
   handleDisconnect(client: Socket) {
     this.logger.log(`Client disconnected: ${client.id}`);
+  }
+
+  // Acknowledge a ping from an authenticated client.
+  @SubscribeMessage('support.ping')
+  handlePing() {
+    return {
+      status: 'pong',
+    };
+  }
+  @SubscribeMessage('ticket.join')
+  async joinTicket(
+    @ConnectedSocket() client: Socket,
+    @MessageBody(
+      'ticketId',
+      new ParseUUIDPipe({
+        exceptionFactory: () => new WsException('Invalid ticket ID'),
+      }),
+    )
+    ticketId: string,
+  ) {
+    const { user } = client.data as {
+      user?: AuthenticatedUser;
+    };
+
+    if (!user) {
+      throw new WsException('Authentication required');
+    }
+
+    const allowed = await this.realtimeTicketAccess.canReadTicket(
+      ticketId,
+      user,
+    );
+
+    if (!allowed) {
+      throw new WsException('Ticket not found');
+    }
+
+    await client.join(this.realtimeTicketAccess.roomName(ticketId));
+
+    return {
+      status: 'joined',
+      ticketId,
+    };
+  }
+  @SubscribeMessage('ticket.leave')
+  async leaveTicket(
+    @ConnectedSocket() client: Socket,
+    @MessageBody(
+      'ticketId',
+      new ParseUUIDPipe({
+        exceptionFactory: () => new WsException('Invalid ticket ID'),
+      }),
+    )
+    ticketId: string,
+  ) {
+    await client.leave(this.realtimeTicketAccess.roomName(ticketId));
+
+    return {
+      status: 'left',
+      ticketId,
+    };
   }
 }

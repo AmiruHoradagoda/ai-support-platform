@@ -4,6 +4,7 @@ const socket = io('http://localhost:3001/support', {
   transports: ['websocket'],
   extraHeaders: {
     Origin: 'http://localhost:3000',
+    Cookie: process.env.SUPPORT_TEST_COOKIE || '',
   },
   reconnection: false,
   autoConnect: false,
@@ -21,8 +22,18 @@ socket.on('connect', () => {
 
 socket.on('support.ready', (data) => {
   console.log('Server event:', data);
-  clearTimeout(timer);
-  socket.disconnect();
+
+  socket.timeout(3000).emit('support.ping', (error, response) => {
+    if (error) {
+      console.error('Ping failed');
+      process.exitCode = 1;
+    } else {
+      console.log('Ping response:', response);
+    }
+
+    clearTimeout(timer);
+    socket.disconnect();
+  });
 });
 
 socket.on('connect_error', (error) => {
