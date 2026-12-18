@@ -18,7 +18,9 @@ export class CsrfGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<Request>();
-
+    if (context.getType() === 'ws') {
+      return true;
+    }
     if (this.safeMethods.has(request.method)) {
       return true;
     }

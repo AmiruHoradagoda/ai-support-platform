@@ -21,7 +21,9 @@ export class RolesGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-
+    if (context.getType() === 'ws') {
+      return requiredRoles === undefined;
+    }
     if (requiredRoles === undefined) {
       return true;
     }

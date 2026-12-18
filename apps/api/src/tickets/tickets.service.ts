@@ -17,14 +17,18 @@ import { TicketAccessService } from './ticket-access.service';
 import { ActivityService } from '../activity/activity.service';
 import { AssignTicketDto } from './dto/assign-ticket.dto';
 import { TICKET_STATUS_TRANSITIONS } from './ticket-status-transitions';
-
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Logger } from '@nestjs/common';
+import type { TicketStatusChangedEvent } from './events/ticket-status-changed.event';
 import type { UpdateTicketStatusDto } from './dto/update-ticket-status.dto';
 @Injectable()
 export class TicketsService {
+  private readonly logger = new Logger(TicketsService.name);
   constructor(
     private readonly prisma: PrismaService,
     private readonly ticketAccess: TicketAccessService,
     private readonly activityService: ActivityService,
+    private readonly events: EventEmitter2,
   ) {}
 
   async createTicket(customerId: string, dto: CreateTicketDto) {
@@ -313,7 +317,7 @@ export class TicketsService {
   ) {
     const scope = this.ticketAccess.buildManagementScope(user);
 
-    return this.prisma.$transaction(async (tx) => {
+    const updatedTicket = await this.prisma.$transaction(async (tx) => {
       const ticket = await tx.ticket.findFirst({
         where: {
           id: ticketId,
@@ -333,7 +337,7 @@ export class TicketsService {
         );
       }
 
-      const result = await tx.ticket.updateMany({
+      const [updated] = await tx.ticket.updateManyAndReturn({
         where: {
           id: ticketId,
           ...scope,
@@ -342,9 +346,14 @@ export class TicketsService {
         data: {
           status: dto.status,
         },
+        select: {
+          id: true,
+          status: true,
+          updatedAt: true,
+        },
       });
 
-      if (result.count === 0) {
+      if (!updated) {
         throw new ConflictException('Ticket has changed. Please try again.');
       }
 
@@ -358,11 +367,19 @@ export class TicketsService {
         },
       });
 
-      return {
-        id: ticketId,
-        status: dto.status,
-      };
+      return updated;
     });
+    const event: TicketStatusChangedEvent = {
+      ticketId: updatedTicket.id,
+      status: updatedTicket.status,
+      updatedAt: updatedTicket.updatedAt,
+    };
+
+    void this.events.emitAsync('ticket.status.changed', event).catch(() => {
+      this.logger.warn('Realtime status update failed');
+    });
+
+    return updatedTicket;
   }
 
   async updateTicketClassification(
