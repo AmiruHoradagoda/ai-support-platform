@@ -4,7 +4,7 @@ A full-stack customer support platform that helps small support teams manage tic
 
 The project is being developed as a portfolio MVP with a focus on backend engineering, reliable asynchronous processing, secure APIs, and practical AI integration.
 
-> **Status:** In development — application foundation established; core support workflow and AI integration are planned.
+> **Status:** In development: backend authentication, staff management, tickets, activity history, messaging, and realtime delivery are implemented. Frontend support workflows and AI integration remain planned.
 
 ## Problem Statement
 
@@ -25,11 +25,12 @@ Small support teams often spend significant time manually reviewing, categorizin
 
 - [x] Backend customer registration and session authentication
 - [x] Backend role-based access control (Customer, Agent, Admin)
-- [ ] Staff account management
-- [ ] Ticket creation, assignment, and status management
-- [ ] Two-way ticket conversations
-- [ ] Ticket search, filtering, and pagination
-- [ ] Ticket activity history
+- [x] Staff account management
+- [x] Ticket creation, assignment, and status management
+- [x] Two-way ticket conversations
+- [x] Ticket search, filtering, and pagination
+- [x] Ticket activity history
+- [x] Authenticated realtime message and ticket-status delivery
 - [ ] Customer portal and staff dashboard
 
 ### AI Assistance
@@ -57,7 +58,8 @@ Small support teams often spend significant time manually reviewing, categorizin
 | Authentication | Better Auth, PostgreSQL-backed sessions, HttpOnly cookies and database-backed RBAC |
 | Job queue (planned) | Redis, BullMQ |
 | AI integration (planned) | Hosted LLM API, structured output validation |
-| Testing | Jest, Supertest; Playwright and k6 planned |
+| Testing | Jest, Supertest, Node.js test runner, Socket.IO client; Playwright and k6 planned |
+| Realtime | Socket.IO, NestJS gateways, in-process events |
 | Deployment (planned) | Docker Compose, GitHub Actions, AWS EC2 |
 
 ## Architecture
@@ -70,6 +72,7 @@ The project follows a modular monolith architecture with a separately running ba
 flowchart LR
     U[Browser] --> F[Next.js]
     F -->|REST API| A[NestJS]
+    F <-->|Socket.IO /support| A
     A --> P[Prisma]
     P --> D[(PostgreSQL)]
 ```
@@ -227,7 +230,7 @@ npm run lint --workspace=apps/web
 npm run build --workspace=apps/web
 ```
 
-The auth runtime and integrity tests require the isolated local PostgreSQL database. The latest backend verification passed 15 unit tests, 12 Jest E2E tests, 19 auth runtime tests (including the parent test), 18 auth configuration tests and 1 database integrity test. Build, Prettier and Prisma validation also passed. Run the validation commands again after source changes before merging. These results do not cover frontend authentication or production deployment.
+The auth runtime and integrity tests require the isolated local PostgreSQL database. Run the validation commands after source changes before merging; test counts change as coverage grows. The manual realtime delivery test below also requires a running API and a valid session. These checks do not cover frontend authentication or production deployment.
 
 ## Better Auth Configuration (Step 2.2B)
 
@@ -314,7 +317,7 @@ Business requests execute in this order: Better Auth session authentication, `Ac
 - Use the application's `@Roles(ROLES.AGENT, ROLES.ADMIN)` decorator to allow any listed role. Method metadata replaces controller metadata; an empty list denies everyone. ADMIN has no implicit bypass.
 - Protected endpoints without role restrictions accept any active authenticated application role. Effective public metadata combined with role restrictions returns 403.
 - Missing, invalid, expired or revoked sessions return 401. A valid session belonging to a disabled account returns 403. Deleted accounts normally have their sessions removed by database cascade.
-- Business services must implement resource ownership and assignment checks when ticket entities are introduced. Role checks do not complete object-level authorization.
+- Ticket and message services enforce ownership and assignment through `TicketAccessService`. Role checks alone do not complete object-level authorization.
 
 ### Business CSRF and CORS contract
 
@@ -347,7 +350,7 @@ Keep Postman's cookie jar enabled. The response sets `ai-support.session_token`;
 
 Log out with `POST http://localhost:3001/api/auth/sign-out`, the same JSON/Origin headers and body `{}`. A successful response is `{"success":true}`; subsequent protected requests return 401.
 
-For future business writes, retain the session cookie and send the allowed Origin, JSON body and `X-CSRF-Protection: 1`. The security probe endpoints are registered only by tests and are absent from the application module.
+For business writes, retain the session cookie and send the allowed Origin, JSON body and `X-CSRF-Protection: 1`. The security probe endpoints are registered only by tests and are absent from the application module.
 
 ### Initial local administrator
 
@@ -379,20 +382,104 @@ npm run lint:check --workspace=apps/api
 npm run format:check --workspace=apps/api
 ```
 
-The e2e script runs both existing Jest HTTP tests and the database-backed auth contract. Auth e2e accepts only local ai_support_better_auth. It injects an interactive transaction client into the real AppModule, wraps nested auth transactions with savepoints, and unconditionally rolls back all synthetic records. Before/after table counts verify cleanup. No migrations, resets, truncation, schema deletion or committed test-account cleanup run. The ordinary parsing probe exists only in tests. Synthetic forwarded IPs keep independent rate-limit cases separate; the rate-limit test deliberately reuses one IP. Security policy is not disabled for testing. Do not run this suite concurrently with application writers, since its count comparison assumes a stable database.
+The e2e script runs both existing Jest HTTP tests and the database-backed auth contract. Auth e2e accepts only local ai_support_better_auth. It injects an interactive transaction client into the real AppModule, wraps nested auth transactions with savepoints, and unconditionally rolls back all synthetic records. Before/after table counts verify cleanup. The separate concurrency case uses real database connections, creates isolated fixtures, and deletes only those fixtures in a finally block. No migrations, resets, truncation or schema deletion run. The ordinary parsing probe exists only in tests. Synthetic forwarded IPs keep independent rate-limit cases separate; the rate-limit test deliberately reuses one IP. Security policy is not disabled for testing. Do not run this suite concurrently with application writers, since its count comparison assumes a stable database.
 
 Authentication policy tests are in `apps/api/test/auth-config.test.cjs`. Mocked HTTP access-policy tests are in `app.e2e-spec.ts`. Real session/password/database tests are in `auth-runtime.test.cjs`, with setup and rollback helpers in `test/helpers/auth-runtime.cjs`. These use NestJS's existing `Test.createTestingModule()` utilities. No separate production testing module is needed.
 
 Frontend authentication, production deployment, OAuth, MFA, email-verification delivery and password-reset delivery remain outside the current implementation.
+
+## Tickets, Messaging and Realtime Delivery
+
+All business endpoints require an active authenticated session. Business writes also require the allowed `Origin`, `X-CSRF-Protection: 1`, and a JSON content type when sending a body.
+
+### REST endpoints
+
+| Method | Endpoint | Access / purpose |
+| --- | --- | --- |
+| POST | `/tickets` | Customer creates a ticket; returns 201 |
+| GET | `/tickets` | Customer lists their own tickets |
+| GET | `/tickets/queue` | Agent/admin queue |
+| GET | `/tickets/:ticketId` | Owner or staff reads ticket details |
+| POST | `/tickets/:ticketId/claim` | Agent claims an available ticket; returns 200 |
+| PATCH | `/tickets/:ticketId/assign` | Admin assigns an active agent using `{ "agentId": "UUID" }` |
+| PATCH | `/tickets/:ticketId/status` | Assigned agent/admin changes status using `{ "status": "IN_PROGRESS" }` |
+| PATCH | `/tickets/:ticketId/classification` | Assigned agent/admin updates priority and/or category |
+| GET | `/tickets/:ticketId/activity` | Agent/admin reads paginated activity history |
+| POST | `/tickets/:ticketId/messages` | Owner, assigned agent or admin sends a message; returns 201 |
+| GET | `/tickets/:ticketId/messages` | Owner or staff reads message history |
+
+Create a ticket while signed in as a customer:
+
+```http
+POST http://localhost:3001/tickets
+Content-Type: application/json
+Origin: http://localhost:3000
+X-CSRF-Protection: 1
+Cookie: ai-support.session_token=<signed-cookie-value>
+
+{
+  "subject": "Unable to access my account",
+  "description": "I cannot log in to my account and need assistance."
+}
+```
+
+Use the returned `id` for subsequent ticket requests. Send messages with `{ "body": "Please help me resolve this issue." }`. Message bodies are trimmed and must contain 1-5000 characters. Closed tickets reject new messages. Message history accepts `limit` (1-100, default 20) and an optional message UUID `cursor`, returning `data` and `meta.hasMore` / `meta.nextCursor`.
+
+Ticket lists support `page`, `limit`, `search`, `status`, `priority`, `category`, `sortBy` (`createdAt`, `updatedAt`, `priority`) and `sortOrder` (`asc`, `desc`). The staff queue also accepts `assignment=assigned` or `assignment=unassigned`.
+
+### Socket.IO contract
+
+Connect a Socket.IO client to `http://localhost:3001/support` with the authenticated session cookie and origin `http://localhost:3000`. Browser clients should enable credentials. The gateway currently uses this explicit localhost origin. Clients authenticate during connection; room delivery rechecks the current session and ticket read access.
+
+| Event | Direction | Contract |
+| --- | --- | --- |
+| `support.ready` | Server to client | Connected socket ID |
+| `support.ping` | Client to server | Acknowledgement `{ "status": "pong" }` |
+| `ticket.join` | Client to server | Send `{ "ticketId": "UUID" }`; authorized clients receive a `joined` acknowledgement |
+| `ticket.leave` | Client to server | Send `{ "ticketId": "UUID" }`; receive a `left` acknowledgement |
+| `message.created` | Server to ticket room | Saved message payload |
+| `ticket.status.changed` | Server to ticket room | Ticket ID, status and update timestamp |
+
+Messages are saved through REST before the service publishes a realtime event. Activity records are written in the same transaction as the business change. Realtime notifications use in-process events and are best effort; delivery failure does not undo the saved change. Fetch REST history after reconnecting; durable replay and multi-instance broadcasting are not implemented.
+
+### Manual realtime delivery test
+
+Start the API in one terminal. In a second PowerShell terminal, run from `apps/api`:
+
+```powershell
+$env:SUPPORT_TEST_TICKET_ID = (Read-Host "Existing test ticket UUID").Trim()
+$cookieValue = (Read-Host "Session cookie value without the cookie name").Trim()
+$env:SUPPORT_TEST_COOKIE = "ai-support.session_token=$cookieValue"
+
+try {
+    node --test .\test\realtime-delivery.integration.cjs
+} finally {
+    Remove-Item Env:SUPPORT_TEST_COOKIE -ErrorAction SilentlyContinue
+    Remove-Item Env:SUPPORT_TEST_TICKET_ID -ErrorAction SilentlyContinue
+    Remove-Variable cookieValue
+}
+```
+
+Use an existing ticket that is not closed and a session belonging to its owner, assigned agent, or an admin. Copy the complete signed cookie value from the login response without decoding it. This test writes a real message and activity record; it does not roll them back. Use a development test ticket. `SUPPORT_TEST_COOKIE` and `SUPPORT_TEST_TICKET_ID` are test-process inputs, not required application environment variables.
+
+From the repository root, the test path is `apps/api/test/realtime-delivery.integration.cjs`; inside `apps/api`, use `./test/realtime-delivery.integration.cjs`. Likewise, run `npm run start:dev` inside `apps/api`, or `npm run start:dev --workspace=apps/api` from the root.
+
+If the test fails:
+
+- `Test ticket ID required`: set the variables in the same terminal before running the test.
+- `websocket error` with `ECONNREFUSED`: start the API and check its startup output and port.
+- `Authentication required`: use a valid session cookie including the cookie name.
+- HTTP 403 when creating a ticket: sign in as a customer; agents/admins cannot create customer tickets.
+- Delivery timeout: check API event-handler logs and restart the API after gateway changes.
 
 ## Development Roadmap
 
 | Phase | Deliverable | Status |
 | --- | --- | --- |
 | 1 | Application foundation and backend authentication | Implemented; merge checks required |
-| 2 | Core support workflow | Backend role/account checks implemented; staff management and tickets next |
+| 2 | Core support workflow | Backend staff management, tickets, activity history, messaging and realtime delivery implemented; frontend pending |
 | 3 | AI integration and background processing | Planned |
-| 4 | Testing, security, and engineering quality | Planned |
+| 4 | Testing, security, and engineering quality | Backend automated checks implemented; broader coverage and delivery checks ongoing |
 | 5 | Deployment and portfolio showcase | Planned |
 
 ## Scope and Limitations
