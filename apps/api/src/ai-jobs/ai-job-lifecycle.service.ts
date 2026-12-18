@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiJobStatus } from '../generated/prisma/enums';
 import type { Prisma } from '../generated/prisma/client';
-import type { AiQueuePayload } from './queue/ai-queue.constants';
+import { AI_MAX_ATTEMPTS, AiQueuePayload } from './queue/ai-queue.constants';
 
 export interface AiJobRun {
   id: string;
@@ -19,6 +19,9 @@ export class AiJobLifecycleService {
         id: payload.aiJobId,
         execution: payload.execution,
         status: AiJobStatus.QUEUED,
+        attempts: {
+          lt: AI_MAX_ATTEMPTS,
+        },
       },
 
       data: {
@@ -75,6 +78,29 @@ export class AiJobLifecycleService {
     });
 
     return updated.count === 1;
+  }
+  async requeue(run: AiJobRun, errorCode: string): Promise<boolean> {
+    const updated = await this.prisma.aiJob.updateMany({
+      where: this.runningScope(run),
+      data: {
+        status: AiJobStatus.QUEUED,
+        errorCode,
+        completedAt: null,
+      },
+    });
+
+    return updated.count === 1;
+  }
+  async getState(jobId: string) {
+    return this.prisma.aiJob.findUnique({
+      where: {
+        id: jobId,
+      },
+      select: {
+        status: true,
+        execution: true,
+      },
+    });
   }
   private runningScope(run: AiJobRun): Prisma.AiJobWhereInput {
     return {
