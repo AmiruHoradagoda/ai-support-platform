@@ -19,6 +19,7 @@ import { RealtimeTicketAccessService } from './realtime-ticket-access.service';
 import { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { OnEvent } from '@nestjs/event-emitter';
 import type { MessageCreatedEvent } from '../messages/events/message-created.event';
+import type { TicketStatusChangedEvent } from '../tickets/events/ticket-status-changed.event';
 
 const allowedOrigin = 'http://localhost:3000';
 
@@ -80,6 +81,12 @@ export class RealtimeGateway
 
   handleDisconnect(client: Socket) {
     this.logger.log(`Client disconnected: ${client.id}`);
+  }
+  @OnEvent('ticket.status.changed', {
+    suppressErrors: false,
+  })
+  async handleTicketStatusChanged(event: TicketStatusChangedEvent) {
+    await this.publishToTicket(event.ticketId, 'ticket.status.changed', event);
   }
   @OnEvent('message.created', {
     suppressErrors: false,
