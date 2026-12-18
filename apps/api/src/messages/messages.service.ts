@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ConflictException,
   BadRequestException,
+  Logger,
 } from '@nestjs/common';
 
 import type { Prisma } from '../generated/prisma/client';
@@ -15,6 +16,7 @@ import { ActivityService } from '../activity/activity.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SendMessageDto } from './dto/send-message.dto';
 import { MessageListDto } from './dto/message-list.dto';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class MessagesService {
@@ -22,14 +24,15 @@ export class MessagesService {
     private readonly prisma: PrismaService,
     private readonly ticketAccess: TicketAccessService,
     private readonly activity: ActivityService,
+    private readonly events: EventEmitter2,
   ) {}
-
+  private readonly logger = new Logger(MessagesService.name);
   async sendMessage(
     ticketId: string,
     user: AuthenticatedUser,
     dto: SendMessageDto,
   ) {
-    return this.prisma.$transaction(
+    const message = await this.prisma.$transaction(
       async (tx) => {
         await tx.$queryRaw`
       SELECT id
@@ -76,6 +79,11 @@ export class MessagesService {
         isolationLevel: 'ReadCommitted',
       },
     );
+    void this.events.emitAsync('message.created', message).catch(() => {
+      this.logger.warn('Realtime message delivery failed');
+    });
+
+    return message;
   }
 
   async listMessages(

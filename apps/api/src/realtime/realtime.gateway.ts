@@ -8,6 +8,7 @@ import {
   OnGatewayInit,
   SubscribeMessage,
   WebSocketGateway,
+  WebSocketServer,
   WsException,
 } from '@nestjs/websockets';
 import type { Namespace, Socket } from 'socket.io';
@@ -16,6 +17,8 @@ import { RealtimeAuthGuard } from '../auth/guards/realtime-auth.guard';
 import { SafeExceptionFilter } from '../safe-exception.filter';
 import { RealtimeTicketAccessService } from './realtime-ticket-access.service';
 import { AuthenticatedUser } from '../auth/types/authenticated-user';
+import { OnEvent } from '@nestjs/event-emitter';
+import type { MessageCreatedEvent } from '../messages/events/message-created.event';
 
 const allowedOrigin = 'http://localhost:3000';
 
@@ -42,6 +45,8 @@ export class RealtimeGateway
 {
   private readonly logger = new Logger(RealtimeGateway.name);
 
+  @WebSocketServer()
+  private namespace!: Namespace;
   constructor(
     private readonly realtimeAuth: RealtimeAuthService,
     private readonly realtimeTicketAccess: RealtimeTicketAccessService,
@@ -76,7 +81,12 @@ export class RealtimeGateway
   handleDisconnect(client: Socket) {
     this.logger.log(`Client disconnected: ${client.id}`);
   }
-
+  @OnEvent('message.created', {
+    suppressErrors: false,
+  })
+  async handleMessageCreated(message: MessageCreatedEvent) {
+    await this.publishToTicket(message.ticketId, 'message.created', message);
+  }
   // Acknowledge a ping from an authenticated client.
   @SubscribeMessage('support.ping')
   handlePing() {
@@ -136,5 +146,42 @@ export class RealtimeGateway
       status: 'left',
       ticketId,
     };
+  }
+  private async publishToTicket(
+    ticketId: string,
+    eventName: string,
+    payload: unknown,
+  ): Promise<void> {
+    const room = this.realtimeTicketAccess.roomName(ticketId);
+
+    const socketIds = [...(this.namespace.adapter.rooms.get(room) ?? [])];
+
+    for (const socketId of socketIds) {
+      const client = this.namespace.sockets.get(socketId);
+
+      if (!client?.connected) {
+        continue;
+      }
+
+      try {
+        const user = await this.realtimeAuth.authenticate(client);
+
+        const allowed = await this.realtimeTicketAccess.canReadTicket(
+          ticketId,
+          user,
+        );
+
+        if (!allowed) {
+          await client.leave(room);
+          continue;
+        }
+
+        if (client.connected && client.rooms.has(room)) {
+          client.emit(eventName, payload);
+        }
+      } catch {
+        client.disconnect();
+      }
+    }
   }
 }
