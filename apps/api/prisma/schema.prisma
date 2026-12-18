@@ -39,6 +39,7 @@ enum ActivityAction {
   TICKET_REASSIGNED
   TICKET_STATUS_CHANGED
   TICKET_CLASSIFICATION_CHANGED
+  MESSAGE_SENT
 }
 
 model User {
@@ -56,6 +57,7 @@ model User {
   customerTickets Ticket[]      @relation("CustomerTickets")
   assignedTickets Ticket[]      @relation("AssignedTickets")
   activities      ActivityLog[] @relation("ActivityActor")
+  messages        Message[]     @relation("MessageAuthor")
 
   @@unique([email])
   @@map("users")
@@ -128,6 +130,7 @@ model Ticket {
 
   assignedAgent User?         @relation("AssignedTickets", fields: [assignedAgentId], references: [id], onDelete: Restrict)
   activityLogs  ActivityLog[]
+  messages      Message[]
 
   @@index([customerId, createdAt])
   @@index([assignedAgentId, createdAt])
@@ -150,4 +153,19 @@ model ActivityLog {
   @@index([ticketId, createdAt, id])
   @@index([actorId])
   @@map("activity_logs")
+}
+
+model Message {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticketId  String   @db.Uuid
+  authorId  String   @db.Uuid
+  body      String
+  createdAt DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  author User   @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, createdAt, id])
+  @@index([authorId])
+  @@map("messages")
 }

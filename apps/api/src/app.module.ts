@@ -8,6 +8,7 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { StaffModule } from './staff/staff.module';
 import { TicketsModule } from './tickets/tickets.module';
+import { MessagesModule } from './messages/messages.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -17,6 +18,7 @@ import { TicketsModule } from './tickets/tickets.module';
     AuthModule,
     StaffModule,
     TicketsModule,
+    MessagesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
