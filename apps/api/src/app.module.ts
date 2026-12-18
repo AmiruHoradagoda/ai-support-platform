@@ -9,6 +9,7 @@ import { AuthModule } from './auth/auth.module';
 import { StaffModule } from './staff/staff.module';
 import { TicketsModule } from './tickets/tickets.module';
 import { MessagesModule } from './messages/messages.module';
+import { RealtimeModule } from './realtime/realtime.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -19,6 +20,7 @@ import { MessagesModule } from './messages/messages.module';
     StaffModule,
     TicketsModule,
     MessagesModule,
+    RealtimeModule,
   ],
   controllers: [AppController],
   providers: [AppService],

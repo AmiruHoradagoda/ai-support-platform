@@ -9,5 +9,6 @@ import { ActivityModule } from '../activity/activity.module';
   imports: [PrismaModule, ActivityModule],
   controllers: [TicketsController],
   providers: [TicketsService, TicketAccessService],
+  exports: [TicketAccessService],
 })
 export class TicketsModule {}
