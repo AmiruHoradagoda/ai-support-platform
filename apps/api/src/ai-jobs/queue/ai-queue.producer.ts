@@ -36,6 +36,8 @@ export class AiQueueProducer {
         type: 'exponential',
         delay: AI_BACKOFF_DELAY_MS,
       },
+      removeOnComplete: false,
+      removeOnFail: false,
     });
   }
 
