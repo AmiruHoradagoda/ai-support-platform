@@ -59,4 +59,9 @@ export class AiQueueProducer {
       throw new Error('Redis connection is not ready');
     }
   }
+
+  //for testing pourpouse
+  async waitUntilReady(): Promise<void> {
+    await this.queue.waitUntilReady();
+  }
 }

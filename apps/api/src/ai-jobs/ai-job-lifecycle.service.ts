@@ -13,22 +13,25 @@ export interface AiJobRun {
 @Injectable()
 export class AiJobLifecycleService {
   constructor(private readonly prisma: PrismaService) {}
-  async claim(payload: AiQueuePayload) {
+  async claim(payload: AiQueuePayload, allowRecovery = false) {
     const jobs = await this.prisma.aiJob.updateManyAndReturn({
       where: {
         id: payload.aiJobId,
         execution: payload.execution,
-        status: AiJobStatus.QUEUED,
+
+        status: {
+          in: allowRecovery
+            ? [AiJobStatus.QUEUED, AiJobStatus.RUNNING]
+            : [AiJobStatus.QUEUED],
+        },
+
         attempts: {
           lt: AI_MAX_ATTEMPTS,
         },
       },
-
       data: {
         status: AiJobStatus.RUNNING,
-        attempts: {
-          increment: 1,
-        },
+        attempts: { increment: 1 },
         startedAt: new Date(),
         completedAt: null,
         errorCode: null,

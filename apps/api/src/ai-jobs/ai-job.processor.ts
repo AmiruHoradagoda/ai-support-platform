@@ -8,7 +8,11 @@ import type { Prisma } from '../generated/prisma/client';
 import { AiJobLifecycleService } from './ai-job-lifecycle.service';
 import type { AiSuggestionGenerator } from './ai-suggestion-generator';
 
-import { AI_JOB_NAME, type AiQueuePayload } from './queue/ai-queue.constants';
+import {
+  AI_JOB_NAME,
+  buildQueueJobId,
+  type AiQueuePayload,
+} from './queue/ai-queue.constants';
 import { AiGenerationError } from './ai-generation.error';
 
 import {
@@ -29,7 +33,8 @@ export class AiJobProcessor {
       !payload ||
       !isUUID(payload.aiJobId) ||
       !Number.isSafeInteger(payload.execution) ||
-      payload.execution < 1
+      payload.execution < 1 ||
+      job.id !== buildQueueJobId(payload)
     ) {
       throw new UnrecoverableError('INVALID_JOB_PAYLOAD');
     }
@@ -39,7 +44,7 @@ export class AiJobProcessor {
     const queueCanRetry = job.attemptsMade + 1 < maxQueueAttempts;
 
     try {
-      await this.execute(payload, queueCanRetry);
+      await this.execute(payload, queueCanRetry, job.attemptsStarted > 1);
     } catch (error) {
       if (
         error instanceof UnrecoverableError ||
@@ -55,9 +60,9 @@ export class AiJobProcessor {
   private async execute(
     payload: AiQueuePayload,
     queueCanRetry: boolean,
+    allowRecovery: boolean,
   ): Promise<void> {
-    const run = await this.lifecycle.claim(payload);
-
+    const run = await this.lifecycle.claim(payload, allowRecovery);
     if (!run) {
       const current = await this.lifecycle.getState(payload.aiJobId);
 
