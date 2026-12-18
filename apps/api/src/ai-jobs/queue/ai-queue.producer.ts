@@ -1,0 +1,43 @@
+import { Queue } from 'bullmq';
+
+import {
+  AI_QUEUE_NAME,
+  AI_JOB_NAME,
+  buildQueueJobId,
+} from './ai-queue.constants';
+
+import type { AiQueuePayload } from './ai-queue.constants';
+
+import { createRedisConnection } from './redis.connection';
+
+export class AiQueueProducer {
+  private readonly connection = createRedisConnection('producer');
+
+  private readonly queue = new Queue<AiQueuePayload>(AI_QUEUE_NAME, {
+    connection: this.connection,
+  });
+
+  constructor() {
+    this.queue.on('error', () => {
+      console.error('AI queue error');
+    });
+  }
+
+  async enqueue(payload: AiQueuePayload) {
+    return this.queue.add(AI_JOB_NAME, payload, {
+      jobId: buildQueueJobId(payload),
+    });
+  }
+
+  async getJob(payload: AiQueuePayload) {
+    return this.queue.getJob(buildQueueJobId(payload));
+  }
+
+  async close() {
+    try {
+      await this.queue.close();
+    } finally {
+      this.connection.disconnect();
+    }
+  }
+}

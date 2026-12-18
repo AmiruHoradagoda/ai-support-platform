@@ -42,22 +42,43 @@ enum ActivityAction {
   MESSAGE_SENT
 }
 
+enum AiJobType {
+  TRIAGE
+  REPLY_DRAFT
+}
+
+enum AiJobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum AiReviewStatus {
+  PENDING
+  ACCEPTED
+  EDITED
+  REJECTED
+}
+
 model User {
-  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name            String
-  email           String
-  emailVerified   Boolean       @default(false)
-  image           String?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  role            String        @default("CUSTOMER")
-  active          Boolean       @default(true)
-  sessions        Session[]
-  accounts        Account[]
-  customerTickets Ticket[]      @relation("CustomerTickets")
-  assignedTickets Ticket[]      @relation("AssignedTickets")
-  activities      ActivityLog[] @relation("ActivityActor")
-  messages        Message[]     @relation("MessageAuthor")
+  id                    String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                  String
+  email                 String
+  emailVerified         Boolean        @default(false)
+  image                 String?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  role                  String         @default("CUSTOMER")
+  active                Boolean        @default(true)
+  sessions              Session[]
+  accounts              Account[]
+  customerTickets       Ticket[]       @relation("CustomerTickets")
+  assignedTickets       Ticket[]       @relation("AssignedTickets")
+  activities            ActivityLog[]  @relation("ActivityActor")
+  messages              Message[]      @relation("MessageAuthor")
+  requestedAiJobs       AiJob[]        @relation("AiJobRequester")
+  reviewedAiSuggestions AiSuggestion[] @relation("AiSuggestionReviewer")
 
   @@unique([email])
   @@map("users")
@@ -131,6 +152,7 @@ model Ticket {
   assignedAgent User?         @relation("AssignedTickets", fields: [assignedAgentId], references: [id], onDelete: Restrict)
   activityLogs  ActivityLog[]
   messages      Message[]
+  aiJobs        AiJob[]
 
   @@index([customerId, createdAt])
   @@index([assignedAgentId, createdAt])
@@ -168,4 +190,51 @@ model Message {
   @@index([ticketId, createdAt, id])
   @@index([authorId])
   @@map("messages")
+}
+
+model AiJob {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticketId      String  @db.Uuid
+  requestedById String? @db.Uuid
+
+  type   AiJobType
+  status AiJobStatus @default(QUEUED)
+
+  execution Int     @default(1)
+  attempts  Int     @default(0)
+  errorCode String?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  ticket      Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  requestedBy User?  @relation("AiJobRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+
+  suggestion AiSuggestion?
+
+  @@index([ticketId, createdAt])
+  @@index([status, updatedAt])
+  @@index([requestedById])
+  @@map("ai_jobs")
+}
+
+model AiSuggestion {
+  id    String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jobId String @unique @db.Uuid
+
+  structuredResult Json
+  reviewStatus     AiReviewStatus @default(PENDING)
+
+  reviewedResult Json?
+  reviewedById   String?   @db.Uuid
+  reviewedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  job        AiJob @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  reviewedBy User? @relation("AiSuggestionReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  @@index([reviewedById])
+  @@map("ai_suggestions")
 }
