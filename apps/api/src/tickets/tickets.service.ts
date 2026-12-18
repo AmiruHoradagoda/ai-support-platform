@@ -21,6 +21,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Logger } from '@nestjs/common';
 import type { TicketStatusChangedEvent } from './events/ticket-status-changed.event';
 import type { UpdateTicketStatusDto } from './dto/update-ticket-status.dto';
+import { AiJobType } from '../generated/prisma/enums';
 @Injectable()
 export class TicketsService {
   private readonly logger = new Logger(TicketsService.name);
@@ -40,7 +41,13 @@ export class TicketsService {
           description: dto.description,
         },
       });
-
+      await tx.aiJob.create({
+        data: {
+          ticketId: ticket.id,
+          type: AiJobType.TRIAGE,
+          requestedById: null,
+        },
+      });
       await this.activityService.record(tx, {
         ticketId: ticket.id,
         actorId: customerId,

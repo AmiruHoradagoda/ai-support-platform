@@ -24,12 +24,14 @@ export class AiQueueProducer {
   }
 
   async enqueue(payload: AiQueuePayload) {
+    this.ensureReady();
     return this.queue.add(AI_JOB_NAME, payload, {
       jobId: buildQueueJobId(payload),
     });
   }
 
   async getJob(payload: AiQueuePayload) {
+    this.ensureReady();
     return this.queue.getJob(buildQueueJobId(payload));
   }
 
@@ -38,6 +40,12 @@ export class AiQueueProducer {
       await this.queue.close();
     } finally {
       this.connection.disconnect();
+    }
+  }
+
+  private ensureReady(): void {
+    if (this.connection.status !== 'ready') {
+      throw new Error('Redis connection is not ready');
     }
   }
 }
