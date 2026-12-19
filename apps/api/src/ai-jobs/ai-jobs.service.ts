@@ -66,4 +66,41 @@ export class AiJobsService {
       },
     };
   }
+  async getJobDetails(jobId: string, user: AiJobActor) {
+    const scope = this.access.buildJobScope(user);
+
+    const job = await this.prisma.aiJob.findFirst({
+      where: {
+        id: jobId,
+        ...scope,
+      },
+
+      select: {
+        id: true,
+        ticketId: true,
+        type: true,
+        status: true,
+        execution: true,
+        attempts: true,
+        errorCode: true,
+        createdAt: true,
+        updatedAt: true,
+        startedAt: true,
+        completedAt: true,
+
+        suggestion: {
+          select: {
+            id: true,
+            reviewStatus: true,
+          },
+        },
+      },
+    });
+
+    if (!job) {
+      throw new NotFoundException('AI job not found');
+    }
+
+    return job;
+  }
 }
