@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -14,6 +15,7 @@ import type { AiJobActor } from './ai-job-access.service';
 import { AiJobListDto } from './dto/ai-job-list.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { AiSuggestionListDto } from './dto/ai-suggestion-list.dto';
 
 @Controller('tickets')
 export class TicketAiJobsController {
@@ -45,5 +47,21 @@ export class TicketAiJobsController {
     user: AiJobActor,
   ) {
     return this.aiJobsService.requestReplyDraft(ticketId, user);
+  }
+
+  @Get(':ticketId/ai-suggestions')
+  @Header('Cache-Control', 'no-store')
+  @Roles('AGENT', 'ADMIN')
+  listTicketSuggestions(
+    @Param('ticketId', ParseUUIDPipe)
+    ticketId: string,
+
+    @CurrentUser()
+    user: AiJobActor,
+
+    @Query()
+    dto: AiSuggestionListDto,
+  ) {
+    return this.aiJobsService.listTicketSuggestions(ticketId, user, dto);
   }
 }

@@ -18,6 +18,7 @@ import {
   AI_MANUAL_RETRY_COOLDOWN_MS,
   AI_MAX_EXECUTIONS,
 } from './ai-job.constants';
+import { AiSuggestionListDto } from './dto/ai-suggestion-list.dto';
 @Injectable()
 export class AiJobsService {
   constructor(
@@ -330,5 +331,85 @@ export class AiJobsService {
 
       throw error;
     }
+  }
+
+  async listTicketSuggestions(
+    ticketId: string,
+    user: AiJobActor,
+    dto: AiSuggestionListDto,
+  ) {
+    const { page, limit, type } = dto;
+
+    const scope = this.access.buildTicketScope(user);
+
+    const suggestions = await this.prisma.$transaction(
+      async (tx) => {
+        const ticket = await tx.ticket.findFirst({
+          where: {
+            id: ticketId,
+            ...scope,
+          },
+          select: {
+            id: true,
+          },
+        });
+
+        if (!ticket) {
+          throw new NotFoundException('Ticket not found');
+        }
+
+        return tx.aiSuggestion.findMany({
+          where: {
+            job: {
+              is: {
+                ticketId,
+                status: AiJobStatus.SUCCEEDED,
+
+                ...(type ? { type } : {}),
+
+                ticket: {
+                  is: scope,
+                },
+              },
+            },
+          },
+
+          skip: (page - 1) * limit,
+          take: limit + 1,
+
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+
+          select: {
+            id: true,
+            jobId: true,
+            structuredResult: true,
+            reviewedResult: true,
+            reviewStatus: true,
+            reviewedAt: true,
+            createdAt: true,
+
+            job: {
+              select: {
+                type: true,
+                execution: true,
+              },
+            },
+          },
+        });
+      },
+      {
+        isolationLevel: 'RepeatableRead',
+      },
+    );
+
+    return {
+      data: suggestions.slice(0, limit),
+
+      meta: {
+        page,
+        limit,
+        hasMore: suggestions.length > limit,
+      },
+    };
   }
 }
