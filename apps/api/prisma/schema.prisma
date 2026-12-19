@@ -1,7 +1,8 @@
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  moduleFormat = "cjs"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  moduleFormat    = "cjs"
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
@@ -214,6 +215,7 @@ model AiJob {
 
   suggestion AiSuggestion?
 
+  @@unique([ticketId], map: "ai_jobs_one_triage_per_ticket", where: { type: "TRIAGE" })
   @@index([ticketId, createdAt])
   @@index([status, updatedAt])
   @@index([requestedById])
