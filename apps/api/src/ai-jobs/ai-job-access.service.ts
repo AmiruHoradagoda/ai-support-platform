@@ -30,4 +30,11 @@ export class AiJobAccessService {
       },
     };
   }
+  buildSuggestionScope(user: AiJobActor): Prisma.AiSuggestionWhereInput {
+    return {
+      job: {
+        is: this.buildJobScope(user),
+      },
+    };
+  }
 }
