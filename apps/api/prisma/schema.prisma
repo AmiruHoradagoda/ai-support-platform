@@ -180,14 +180,16 @@ model ActivityLog {
 }
 
 model Message {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  ticketId  String   @db.Uuid
-  authorId  String   @db.Uuid
-  body      String
-  createdAt DateTime @default(now())
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticketId       String   @db.Uuid
+  authorId       String   @db.Uuid
+  body           String
+  createdAt      DateTime @default(now())
+  aiSuggestionId String?  @unique @db.Uuid
 
-  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
-  author User   @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  ticket       Ticket        @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  author       User          @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  aiSuggestion AiSuggestion? @relation(fields: [aiSuggestionId], references: [id], onDelete: Restrict)
 
   @@index([ticketId, createdAt, id])
   @@index([authorId])
@@ -236,8 +238,9 @@ model AiSuggestion {
   reviewedAt     DateTime?
   createdAt      DateTime  @default(now())
 
-  job        AiJob @relation(fields: [jobId], references: [id], onDelete: Restrict)
-  reviewedBy User? @relation("AiSuggestionReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  job         AiJob    @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  reviewedBy  User?    @relation("AiSuggestionReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  sentMessage Message?
 
   @@index([reviewedById])
   @@map("ai_suggestions")

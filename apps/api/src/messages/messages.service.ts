@@ -17,7 +17,19 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SendMessageDto } from './dto/send-message.dto';
 import { MessageListDto } from './dto/message-list.dto';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-
+const MESSAGE_SELECT = {
+  id: true,
+  ticketId: true,
+  authorId: true,
+  body: true,
+  createdAt: true,
+  author: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
+} satisfies Prisma.MessageSelect;
 @Injectable()
 export class MessagesService {
   constructor(
@@ -35,57 +47,27 @@ export class MessagesService {
     const message = await this.prisma.$transaction(
       async (tx) => {
         await tx.$queryRaw`
-      SELECT id
-      FROM "tickets"
-      WHERE id = ${ticketId}::uuid
-      FOR UPDATE
-    `;
+        SELECT id
+        FROM "tickets"
+        WHERE id = ${ticketId}::uuid
+        FOR UPDATE
+      `;
 
         await this.requireConversationAccess(tx, ticketId, user, 'write');
 
-        const message = await tx.message.create({
-          data: {
-            ticketId,
-            authorId: user.id,
-            body: dto.body,
-          },
-          select: {
-            id: true,
-            ticketId: true,
-            authorId: true,
-            body: true,
-            createdAt: true,
-            author: {
-              select: {
-                id: true,
-                name: true,
-              },
-            },
-          },
-        });
-
-        await this.activity.record(tx, {
-          ticketId,
-          actorId: user.id,
-          action: ActivityAction.MESSAGE_SENT,
-          metadata: {
-            messageId: message.id,
-          },
-        });
-
-        return message;
+        return this.persistMessage(tx, ticketId, user.id, dto.body);
       },
       {
         isolationLevel: 'ReadCommitted',
       },
     );
+
     void this.events.emitAsync('message.created', message).catch(() => {
       this.logger.warn('Realtime message delivery failed');
     });
 
     return message;
   }
-
   async listMessages(
     ticketId: string,
     user: AuthenticatedUser,
@@ -189,5 +171,34 @@ export class MessagesService {
     }
 
     return ticket;
+  }
+  private async persistMessage(
+    tx: Prisma.TransactionClient,
+    ticketId: string,
+    authorId: string,
+    body: string,
+    aiSuggestionId?: string,
+  ) {
+    const message = await tx.message.create({
+      data: {
+        ticketId,
+        authorId,
+        body,
+        ...(aiSuggestionId !== undefined ? { aiSuggestionId } : {}),
+      },
+      select: MESSAGE_SELECT,
+    });
+
+    await this.activity.record(tx, {
+      ticketId,
+      actorId: authorId,
+      action: ActivityAction.MESSAGE_SENT,
+      metadata: {
+        messageId: message.id,
+        ...(aiSuggestionId !== undefined ? { aiSuggestionId } : {}),
+      },
+    });
+
+    return message;
   }
 }
