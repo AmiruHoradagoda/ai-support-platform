@@ -1,0 +1,27 @@
+import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+
+import { AiJobsService } from './ai-jobs.service';
+import type { AiJobActor } from './ai-job-access.service';
+import { AiJobListDto } from './dto/ai-job-list.dto';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
+
+@Controller('tickets')
+export class TicketAiJobsController {
+  constructor(private readonly aiJobsService: AiJobsService) {}
+
+  @Get(':ticketId/ai-jobs')
+  @Roles('AGENT', 'ADMIN')
+  listTicketJobs(
+    @Param('ticketId', ParseUUIDPipe)
+    ticketId: string,
+
+    @CurrentUser()
+    user: AiJobActor,
+
+    @Query()
+    dto: AiJobListDto,
+  ) {
+    return this.aiJobsService.listTicketJobs(ticketId, user, dto);
+  }
+}
