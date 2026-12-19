@@ -11,6 +11,7 @@ import {
 import { parseStructuredOutput } from '../schemas/parse-structured-output';
 
 import { REPLY_DRAFT_SYSTEM_INSTRUCTION } from './reply-draft.prompt';
+import { assertNoSensitiveOutput } from '../security/ai-text-sanitizer';
 
 export class ReplyDraftService {
   constructor(
@@ -36,6 +37,10 @@ export class ReplyDraftService {
       signal,
     );
 
-    return parseStructuredOutput(response.text, replyDraftOutputSchema);
+    const result = parseStructuredOutput(response.text, replyDraftOutputSchema);
+
+    assertNoSensitiveOutput(result.draft);
+
+    return result;
   }
 }

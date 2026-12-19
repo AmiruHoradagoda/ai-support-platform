@@ -2,6 +2,7 @@ import type { PrismaService } from '../../prisma/prisma.service';
 import type { ConversationContext } from './conversation-context';
 
 import { AiGenerationError } from '../../ai-jobs/ai-generation.error';
+import { sanitizeAiText } from '../security/ai-text-sanitizer';
 
 const MESSAGE_LIMIT = 10;
 const MESSAGE_LENGTH = 800;
@@ -38,25 +39,39 @@ export class ConversationContextService {
 
     const recentMessages = ticket.messages.slice(0, MESSAGE_LIMIT).reverse();
 
-    return {
-      ticket: {
-        subject: ticket.subject.slice(0, 200),
-        description: ticket.description.slice(0, 3000),
-      },
+    const subject = sanitizeAiText(ticket.subject, 200);
 
-      messages: recentMessages.map((message) => ({
+    const description = sanitizeAiText(ticket.description, 3000);
+
+    let contentTruncated = subject.truncated || description.truncated;
+
+    const messages: ConversationContext['messages'] = [];
+
+    for (const message of recentMessages) {
+      const content = sanitizeAiText(message.body, MESSAGE_LENGTH);
+
+      if (content.truncated) {
+        contentTruncated = true;
+      }
+
+      messages.push({
         speaker:
           message.authorId === ticket.customerId ? 'CUSTOMER' : 'SUPPORT_STAFF',
 
-        text: message.body.slice(0, MESSAGE_LENGTH),
-      })),
+        text: content.text,
+      });
+    }
 
+    return {
+      ticket: {
+        subject: subject.text,
+        description: description.text,
+      },
+
+      messages,
       hasEarlierMessages: ticket.messages.length > MESSAGE_LIMIT,
 
-      contentTruncated:
-        ticket.subject.length > 200 ||
-        ticket.description.length > 3000 ||
-        recentMessages.some((message) => message.body.length > MESSAGE_LENGTH),
+      contentTruncated,
     };
   }
 }

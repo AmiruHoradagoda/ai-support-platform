@@ -6,7 +6,10 @@ import {
   triageJsonSchema,
   type TriageOutput,
 } from '../schemas/ai-output.schemas';
-
+import {
+  assertNoSensitiveOutput,
+  sanitizeAiText,
+} from '../security/ai-text-sanitizer';
 import { parseStructuredOutput } from '../schemas/parse-structured-output';
 
 import { AiGenerationError } from '../../ai-jobs/ai-generation.error';
@@ -33,17 +36,27 @@ export class TicketTriageService {
     if (!ticket) {
       throw new AiGenerationError('AI_PROCESSING_FAILED', false);
     }
+    const subject = sanitizeAiText(ticket.subject, 200);
 
+    const description = sanitizeAiText(ticket.description, 3000);
     const response = await this.provider.generateStructured(
       {
         systemInstruction: TRIAGE_SYSTEM_INSTRUCTION,
-        prompt: JSON.stringify(ticket),
+        prompt: JSON.stringify({
+          subject: subject.text,
+          description: description.text,
+          contentTruncated: subject.truncated || description.truncated,
+        }),
         jsonSchema: triageJsonSchema,
         maxOutputTokens: 1024,
       },
       signal,
     );
 
-    return parseStructuredOutput(response.text, triageOutputSchema);
+    const result = parseStructuredOutput(response.text, triageOutputSchema);
+
+    assertNoSensitiveOutput(result.summary);
+
+    return result;
   }
 }
