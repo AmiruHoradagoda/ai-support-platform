@@ -7,7 +7,7 @@ import {
 
 import { PrismaService } from '../prisma/prisma.service';
 import { ActivityService } from '../activity/activity.service';
-
+import { Prisma } from '../generated/prisma/client';
 import {
   ActivityAction,
   AiJobType,
@@ -15,7 +15,8 @@ import {
   AiReviewStatus,
   TicketStatus,
 } from '../generated/prisma/enums';
-
+import { BadRequestException } from '@nestjs/common';
+import { EditTriageDto } from './dto/edit-triage.dto';
 import { AiJobAccessService, type AiJobActor } from './ai-job-access.service';
 
 import { triageOutputSchema } from '../ai/schemas/ai-output.schemas';
@@ -28,6 +29,17 @@ export class AiSuggestionReviewService {
     private readonly activityService: ActivityService,
   ) {}
   async acceptTriage(suggestionId: string, user: AiJobActor) {
+    return this.reviewTriage(suggestionId, user);
+  }
+
+  async editTriage(suggestionId: string, user: AiJobActor, dto: EditTriageDto) {
+    return this.reviewTriage(suggestionId, user, dto);
+  }
+  private async reviewTriage(
+    suggestionId: string,
+    user: AiJobActor,
+    editedResult?: EditTriageDto,
+  ) {
     const scope = this.access.buildSuggestionScope(user);
 
     return this.prisma.$transaction(async (tx) => {
@@ -67,13 +79,23 @@ export class AiSuggestionReviewService {
         throw new ConflictException('Ticket is closed');
       }
 
-      const parsed = triageOutputSchema.safeParse(suggestion.structuredResult);
+      const parsed = triageOutputSchema.safeParse(
+        editedResult ?? suggestion.structuredResult,
+      );
 
       if (!parsed.success) {
+        if (editedResult !== undefined) {
+          throw new BadRequestException('Invalid triage input');
+        }
+
         throw new InternalServerErrorException('Invalid stored AI result');
       }
 
       const result = parsed.data;
+      const reviewStatus =
+        editedResult !== undefined
+          ? AiReviewStatus.EDITED
+          : AiReviewStatus.ACCEPTED;
 
       const review = await tx.aiSuggestion.updateMany({
         where: {
@@ -82,7 +104,7 @@ export class AiSuggestionReviewService {
           ...scope,
         },
         data: {
-          reviewStatus: AiReviewStatus.ACCEPTED,
+          reviewStatus,
           reviewedResult: result,
           reviewedById: user.id,
           reviewedAt: new Date(),
@@ -117,7 +139,7 @@ export class AiSuggestionReviewService {
         action: ActivityAction.AI_SUGGESTION_REVIEWED,
         metadata: {
           suggestionId,
-          reviewStatus: AiReviewStatus.ACCEPTED,
+          reviewStatus,
           previousCategory: ticket.category,
           newCategory: result.category,
           previousPriority: ticket.priority,
@@ -127,9 +149,92 @@ export class AiSuggestionReviewService {
 
       return {
         id: suggestionId,
-        reviewStatus: AiReviewStatus.ACCEPTED,
+        reviewStatus,
         ticketId: ticket.id,
         reviewedResult: result,
+      };
+    });
+  }
+  async rejectSuggestion(suggestionId: string, user: AiJobActor) {
+    const scope = this.access.buildSuggestionScope(user);
+
+    return this.prisma.$transaction(async (tx) => {
+      const suggestion = await tx.aiSuggestion.findFirst({
+        where: {
+          id: suggestionId,
+          ...scope,
+        },
+        include: {
+          job: {
+            include: {
+              ticket: true,
+            },
+          },
+        },
+      });
+
+      if (!suggestion) {
+        throw new NotFoundException('Suggestion not found');
+      }
+
+      if (suggestion.job.status !== AiJobStatus.SUCCEEDED) {
+        throw new ConflictException('Invalid suggestion');
+      }
+
+      if (suggestion.reviewStatus !== AiReviewStatus.PENDING) {
+        throw new ConflictException('Suggestion already reviewed');
+      }
+
+      if (suggestion.job.ticket.status === TicketStatus.CLOSED) {
+        throw new ConflictException('Ticket is closed');
+      }
+
+      const result = await tx.aiSuggestion.updateMany({
+        where: {
+          id: suggestionId,
+          reviewStatus: AiReviewStatus.PENDING,
+          AND: [
+            scope,
+            {
+              job: {
+                is: {
+                  status: AiJobStatus.SUCCEEDED,
+                  ticket: {
+                    is: {
+                      status: { not: TicketStatus.CLOSED },
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        },
+        data: {
+          reviewStatus: AiReviewStatus.REJECTED,
+          reviewedResult: Prisma.DbNull,
+          reviewedById: user.id,
+          reviewedAt: new Date(),
+        },
+      });
+
+      if (result.count !== 1) {
+        throw new ConflictException('Suggestion has changed');
+      }
+
+      await this.activityService.record(tx, {
+        ticketId: suggestion.job.ticketId,
+        actorId: user.id,
+        action: ActivityAction.AI_SUGGESTION_REVIEWED,
+        metadata: {
+          suggestionId,
+          type: suggestion.job.type,
+          reviewStatus: AiReviewStatus.REJECTED,
+        },
+      });
+
+      return {
+        id: suggestionId,
+        reviewStatus: AiReviewStatus.REJECTED,
       };
     });
   }
