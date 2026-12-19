@@ -1,4 +1,13 @@
-import { Controller, Get, Header, Param, ParseUUIDPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 
 import { AiJobsService } from './ai-jobs.service';
 import type { AiJobActor } from './ai-job-access.service';
@@ -20,5 +29,18 @@ export class AiJobsController {
     user: AiJobActor,
   ) {
     return this.aiJobsService.getJobDetails(jobId, user);
+  }
+
+  @Post(':ticketId/ai-jobs/reply-draft')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Roles('AGENT', 'ADMIN')
+  requestReplyDraft(
+    @Param('ticketId', ParseUUIDPipe)
+    ticketId: string,
+
+    @CurrentUser()
+    user: AiJobActor,
+  ) {
+    return this.aiJobsService.requestReplyDraft(ticketId, user);
   }
 }

@@ -5,7 +5,15 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AiJobAccessService, type AiJobActor } from './ai-job-access.service';
 
 import type { AiJobListDto } from './dto/ai-job-list.dto';
+import { ConflictException, HttpException, HttpStatus } from '@nestjs/common';
 
+import { Prisma } from '../generated/prisma/client';
+
+import {
+  AiJobStatus,
+  AiJobType,
+  TicketStatus,
+} from '../generated/prisma/enums';
 @Injectable()
 export class AiJobsService {
   constructor(
@@ -102,5 +110,105 @@ export class AiJobsService {
     }
 
     return job;
+  }
+
+  async requestReplyDraft(ticketId: string, user: AiJobActor) {
+    const scope = this.access.buildTicketScope(user);
+
+    try {
+      return await this.prisma.$transaction(
+        async (tx) => {
+          const ticket = await tx.ticket.findFirst({
+            where: {
+              id: ticketId,
+              ...scope,
+            },
+
+            select: {
+              id: true,
+              status: true,
+            },
+          });
+
+          if (!ticket) {
+            throw new NotFoundException('Ticket not found');
+          }
+
+          if (ticket.status === TicketStatus.CLOSED) {
+            throw new ConflictException(
+              'Cannot generate a draft for a closed ticket',
+            );
+          }
+
+          const existingJob = await tx.aiJob.findFirst({
+            where: {
+              ticketId,
+
+              type: AiJobType.REPLY_DRAFT,
+
+              status: {
+                in: [AiJobStatus.QUEUED, AiJobStatus.RUNNING],
+              },
+            },
+          });
+
+          if (existingJob) {
+            throw new ConflictException('A reply draft job is already active');
+          }
+
+          const recentRequests = await tx.aiJob.count({
+            where: {
+              requestedById: user.id,
+              type: AiJobType.REPLY_DRAFT,
+
+              createdAt: {
+                gte: new Date(Date.now() - 60_000),
+              },
+            },
+          });
+
+          if (recentRequests >= 5) {
+            throw new HttpException(
+              'Too many AI draft requests',
+              HttpStatus.TOO_MANY_REQUESTS,
+            );
+          }
+
+          return tx.aiJob.create({
+            data: {
+              ticketId,
+              requestedById: user.id,
+              type: AiJobType.REPLY_DRAFT,
+            },
+
+            select: {
+              id: true,
+              ticketId: true,
+              type: true,
+              status: true,
+              createdAt: true,
+            },
+          });
+        },
+
+        {
+          isolationLevel: 'Serializable',
+        },
+      );
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2002') {
+          throw new ConflictException('A conflicting AI job already exists');
+        }
+
+        if (error.code === 'P2034') {
+          throw new ConflictException(
+            'Concurrent request detected; please retry',
+          );
+        }
+      }
+
+      throw error;
+    }
   }
 }

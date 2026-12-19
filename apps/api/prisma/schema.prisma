@@ -216,6 +216,7 @@ model AiJob {
   suggestion AiSuggestion?
 
   @@unique([ticketId], map: "ai_jobs_one_triage_per_ticket", where: { type: "TRIAGE" })
+  @@unique([ticketId, type], map: "ai_jobs_one_active_reply_draft", where: raw("type = 'REPLY_DRAFT' AND status IN ('QUEUED', 'RUNNING')"))
   @@index([ticketId, createdAt])
   @@index([status, updatedAt])
   @@index([requestedById])
