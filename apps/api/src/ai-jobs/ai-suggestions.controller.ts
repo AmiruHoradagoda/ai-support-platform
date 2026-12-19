@@ -16,7 +16,7 @@ import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 
 import { AiSuggestionReviewService } from './ai-suggestion-review.service';
 import { EditTriageDto } from './dto/edit-triage.dto';
-
+import { EditReplyDraftDto } from './dto/edit-reply-draft.dto';
 @Controller('ai-suggestions')
 @Roles(ROLES.AGENT, ROLES.ADMIN)
 export class AiSuggestionsController {
@@ -29,7 +29,7 @@ export class AiSuggestionsController {
     suggestionId: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.reviewService.acceptTriage(suggestionId, user);
+    return this.reviewService.acceptSuggestion(suggestionId, user);
   }
 
   @Post(':suggestionId/edit-triage')
@@ -50,5 +50,15 @@ export class AiSuggestionsController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.reviewService.rejectSuggestion(suggestionId, user);
+  }
+  @Post(':suggestionId/edit-reply-draft')
+  @HttpCode(HttpStatus.OK)
+  editReplyDraft(
+    @Param('suggestionId', ParseUUIDPipe)
+    suggestionId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: EditReplyDraftDto,
+  ) {
+    return this.reviewService.editReplyDraft(suggestionId, user, dto);
   }
 }

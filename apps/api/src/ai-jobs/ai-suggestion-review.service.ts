@@ -18,7 +18,8 @@ import {
 import { BadRequestException } from '@nestjs/common';
 import { EditTriageDto } from './dto/edit-triage.dto';
 import { AiJobAccessService, type AiJobActor } from './ai-job-access.service';
-
+import { replyDraftOutputSchema } from '../ai/schemas/ai-output.schemas';
+import { EditReplyDraftDto } from './dto/edit-reply-draft.dto';
 import { triageOutputSchema } from '../ai/schemas/ai-output.schemas';
 
 @Injectable()
@@ -35,6 +36,131 @@ export class AiSuggestionReviewService {
   async editTriage(suggestionId: string, user: AiJobActor, dto: EditTriageDto) {
     return this.reviewTriage(suggestionId, user, dto);
   }
+  async acceptReplyDraft(suggestionId: string, user: AiJobActor) {
+    return this.reviewReplyDraft(suggestionId, user);
+  }
+
+  async editReplyDraft(
+    suggestionId: string,
+    user: AiJobActor,
+    dto: EditReplyDraftDto,
+  ) {
+    return this.reviewReplyDraft(suggestionId, user, dto);
+  }
+  async acceptSuggestion(suggestionId: string, user: AiJobActor) {
+    const suggestion = await this.prisma.aiSuggestion.findFirst({
+      where: {
+        id: suggestionId,
+        ...this.access.buildSuggestionScope(user),
+      },
+      select: {
+        job: {
+          select: {
+            type: true,
+          },
+        },
+      },
+    });
+
+    if (!suggestion) {
+      throw new NotFoundException('Suggestion not found');
+    }
+
+    switch (suggestion.job.type) {
+      case AiJobType.TRIAGE:
+        return this.acceptTriage(suggestionId, user);
+
+      case AiJobType.REPLY_DRAFT:
+        return this.acceptReplyDraft(suggestionId, user);
+
+      default:
+        throw new ConflictException('Unsupported suggestion type');
+    }
+  }
+  async rejectSuggestion(suggestionId: string, user: AiJobActor) {
+    const scope = this.access.buildSuggestionScope(user);
+
+    return this.prisma.$transaction(async (tx) => {
+      const suggestion = await tx.aiSuggestion.findFirst({
+        where: {
+          id: suggestionId,
+          ...scope,
+        },
+        include: {
+          job: {
+            include: {
+              ticket: true,
+            },
+          },
+        },
+      });
+
+      if (!suggestion) {
+        throw new NotFoundException('Suggestion not found');
+      }
+
+      if (suggestion.job.status !== AiJobStatus.SUCCEEDED) {
+        throw new ConflictException('Invalid suggestion');
+      }
+
+      if (suggestion.reviewStatus !== AiReviewStatus.PENDING) {
+        throw new ConflictException('Suggestion already reviewed');
+      }
+
+      if (suggestion.job.ticket.status === TicketStatus.CLOSED) {
+        throw new ConflictException('Ticket is closed');
+      }
+
+      const result = await tx.aiSuggestion.updateMany({
+        where: {
+          id: suggestionId,
+          reviewStatus: AiReviewStatus.PENDING,
+          AND: [
+            scope,
+            {
+              job: {
+                is: {
+                  status: AiJobStatus.SUCCEEDED,
+                  ticket: {
+                    is: {
+                      status: { not: TicketStatus.CLOSED },
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        },
+        data: {
+          reviewStatus: AiReviewStatus.REJECTED,
+          reviewedResult: Prisma.DbNull,
+          reviewedById: user.id,
+          reviewedAt: new Date(),
+        },
+      });
+
+      if (result.count !== 1) {
+        throw new ConflictException('Suggestion has changed');
+      }
+
+      await this.activityService.record(tx, {
+        ticketId: suggestion.job.ticketId,
+        actorId: user.id,
+        action: ActivityAction.AI_SUGGESTION_REVIEWED,
+        metadata: {
+          suggestionId,
+          type: suggestion.job.type,
+          reviewStatus: AiReviewStatus.REJECTED,
+        },
+      });
+
+      return {
+        id: suggestionId,
+        reviewStatus: AiReviewStatus.REJECTED,
+      };
+    });
+  }
+
   private async reviewTriage(
     suggestionId: string,
     user: AiJobActor,
@@ -155,7 +281,12 @@ export class AiSuggestionReviewService {
       };
     });
   }
-  async rejectSuggestion(suggestionId: string, user: AiJobActor) {
+
+  private async reviewReplyDraft(
+    suggestionId: string,
+    user: AiJobActor,
+    editedResult?: EditReplyDraftDto,
+  ) {
     const scope = this.access.buildSuggestionScope(user);
 
     return this.prisma.$transaction(async (tx) => {
@@ -177,8 +308,11 @@ export class AiSuggestionReviewService {
         throw new NotFoundException('Suggestion not found');
       }
 
-      if (suggestion.job.status !== AiJobStatus.SUCCEEDED) {
-        throw new ConflictException('Invalid suggestion');
+      if (
+        suggestion.job.type !== AiJobType.REPLY_DRAFT ||
+        suggestion.job.status !== AiJobStatus.SUCCEEDED
+      ) {
+        throw new ConflictException('Invalid reply draft');
       }
 
       if (suggestion.reviewStatus !== AiReviewStatus.PENDING) {
@@ -189,6 +323,23 @@ export class AiSuggestionReviewService {
         throw new ConflictException('Ticket is closed');
       }
 
+      const parsed = replyDraftOutputSchema.safeParse(
+        editedResult ?? suggestion.structuredResult,
+      );
+
+      if (!parsed.success) {
+        if (editedResult !== undefined) {
+          throw new BadRequestException('Invalid reply draft');
+        }
+
+        throw new InternalServerErrorException('Invalid stored reply draft');
+      }
+
+      const reviewStatus =
+        editedResult !== undefined
+          ? AiReviewStatus.EDITED
+          : AiReviewStatus.ACCEPTED;
+
       const result = await tx.aiSuggestion.updateMany({
         where: {
           id: suggestionId,
@@ -198,6 +349,7 @@ export class AiSuggestionReviewService {
             {
               job: {
                 is: {
+                  type: AiJobType.REPLY_DRAFT,
                   status: AiJobStatus.SUCCEEDED,
                   ticket: {
                     is: {
@@ -210,8 +362,8 @@ export class AiSuggestionReviewService {
           ],
         },
         data: {
-          reviewStatus: AiReviewStatus.REJECTED,
-          reviewedResult: Prisma.DbNull,
+          reviewStatus,
+          reviewedResult: parsed.data,
           reviewedById: user.id,
           reviewedAt: new Date(),
         },
@@ -227,14 +379,15 @@ export class AiSuggestionReviewService {
         action: ActivityAction.AI_SUGGESTION_REVIEWED,
         metadata: {
           suggestionId,
-          type: suggestion.job.type,
-          reviewStatus: AiReviewStatus.REJECTED,
+          type: AiJobType.REPLY_DRAFT,
+          reviewStatus,
         },
       });
 
       return {
         id: suggestionId,
-        reviewStatus: AiReviewStatus.REJECTED,
+        reviewStatus,
+        reviewedResult: parsed.data,
       };
     });
   }
