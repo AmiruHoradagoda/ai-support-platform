@@ -5,8 +5,8 @@ export type AiErrorCode =
   | 'PROVIDER_AUTH_ERROR'
   | 'PROVIDER_QUOTA_EXCEEDED'
   | 'INVALID_AI_OUTPUT'
-  | 'AI_PROCESSING_FAILED';
-
+  | 'AI_PROCESSING_FAILED'
+  | 'PROVIDER_REQUEST_ERROR';
 export class AiGenerationError extends Error {
   constructor(
     readonly code: AiErrorCode,
