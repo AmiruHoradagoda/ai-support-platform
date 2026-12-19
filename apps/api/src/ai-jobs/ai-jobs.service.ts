@@ -14,6 +14,10 @@ import {
   AiJobType,
   TicketStatus,
 } from '../generated/prisma/enums';
+import {
+  AI_MANUAL_RETRY_COOLDOWN_MS,
+  AI_MAX_EXECUTIONS,
+} from './ai-job.constants';
 @Injectable()
 export class AiJobsService {
   constructor(
@@ -204,6 +208,122 @@ export class AiJobsService {
         if (error.code === 'P2034') {
           throw new ConflictException(
             'Concurrent request detected; please retry',
+          );
+        }
+      }
+
+      throw error;
+    }
+  }
+  async retryJob(jobId: string, user: AiJobActor) {
+    const scope = this.access.buildJobScope(user);
+
+    try {
+      return await this.prisma.$transaction(
+        async (tx) => {
+          const job = await tx.aiJob.findFirst({
+            where: {
+              id: jobId,
+              ...scope,
+            },
+            include: {
+              ticket: {
+                select: {
+                  status: true,
+                },
+              },
+              suggestion: {
+                select: {
+                  id: true,
+                },
+              },
+            },
+          });
+
+          if (!job) {
+            throw new NotFoundException('AI job not found');
+          }
+
+          if (job.status !== AiJobStatus.FAILED) {
+            throw new ConflictException('Only failed jobs can be retried');
+          }
+
+          if (job.ticket.status === TicketStatus.CLOSED) {
+            throw new ConflictException(
+              'Cannot retry a job for a closed ticket',
+            );
+          }
+
+          if (job.suggestion) {
+            throw new ConflictException(
+              'A suggestion already exists for this job',
+            );
+          }
+
+          if (job.execution >= AI_MAX_EXECUTIONS) {
+            throw new ConflictException('Maximum execution limit reached');
+          }
+
+          const lastCompletedAt = job.completedAt ?? job.updatedAt;
+
+          if (
+            Date.now() - lastCompletedAt.getTime() <
+            AI_MANUAL_RETRY_COOLDOWN_MS
+          ) {
+            throw new HttpException(
+              'Please wait before retrying',
+              HttpStatus.TOO_MANY_REQUESTS,
+            );
+          }
+
+          const jobs = await tx.aiJob.updateManyAndReturn({
+            where: {
+              id: jobId,
+              execution: job.execution,
+              status: AiJobStatus.FAILED,
+              ...scope,
+            },
+
+            data: {
+              status: AiJobStatus.QUEUED,
+              execution: {
+                increment: 1,
+              },
+              attempts: 0,
+              errorCode: null,
+              startedAt: null,
+              completedAt: null,
+            },
+
+            select: {
+              id: true,
+              ticketId: true,
+              type: true,
+              status: true,
+              execution: true,
+              attempts: true,
+            },
+          });
+
+          if (jobs.length !== 1) {
+            throw new ConflictException('AI job state has changed');
+          }
+
+          return jobs[0];
+        },
+        {
+          isolationLevel: 'Serializable',
+        },
+      );
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2002') {
+          throw new ConflictException('Another AI job is already active');
+        }
+
+        if (error.code === 'P2034') {
+          throw new ConflictException(
+            'Concurrent retry detected; please retry',
           );
         }
       }

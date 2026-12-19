@@ -43,4 +43,16 @@ export class AiJobsController {
   ) {
     return this.aiJobsService.requestReplyDraft(ticketId, user);
   }
+  @Post(':jobId/retry')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Roles('AGENT', 'ADMIN')
+  retryJob(
+    @Param('jobId', ParseUUIDPipe)
+    jobId: string,
+
+    @CurrentUser()
+    user: AiJobActor,
+  ) {
+    return this.aiJobsService.retryJob(jobId, user);
+  }
 }
