@@ -4,7 +4,7 @@ A full-stack customer support platform that helps small support teams manage tic
 
 The project is being developed as a portfolio MVP with a focus on backend engineering, reliable asynchronous processing, secure APIs, and practical AI integration.
 
-> **Status:** In development: backend authentication, staff management, tickets, activity history, messaging, and realtime delivery are implemented. Frontend support workflows and AI integration remain planned.
+> **Status:** In development: backend authentication, staff management, tickets, activity history, messaging, realtime delivery, and Gemini-backed AI jobs with human review are implemented. Frontend support workflows and production deployment remain planned.
 
 ## Problem Statement
 
@@ -14,38 +14,38 @@ Small support teams often spend significant time manually reviewing, categorizin
 
 ### Foundation
 
-- [x] Monorepo setup with npm workspaces
-- [x] NestJS REST API and Next.js frontend
-- [x] Frontend-to-backend connectivity
-- [x] Local PostgreSQL and Prisma integration
-- [x] Initial user model and database migration
-- [ ] Complete foundation verification and documentation
+*   Monorepo setup with npm workspaces
+*   NestJS REST API and Next.js frontend
+*   Frontend-to-backend connectivity
+*   Local PostgreSQL and Prisma integration
+*   Initial user model and database migration
+*   Complete foundation verification and documentation
 
 ### Core Support Workflow
 
-- [x] Backend customer registration and session authentication
-- [x] Backend role-based access control (Customer, Agent, Admin)
-- [x] Staff account management
-- [x] Ticket creation, assignment, and status management
-- [x] Two-way ticket conversations
-- [x] Ticket search, filtering, and pagination
-- [x] Ticket activity history
-- [x] Authenticated realtime message and ticket-status delivery
-- [ ] Customer portal and staff dashboard
+*   Backend customer registration and session authentication
+*   Backend role-based access control (Customer, Agent, Admin)
+*   Staff account management
+*   Ticket creation, assignment, and status management
+*   Two-way ticket conversations
+*   Ticket search, filtering, and pagination
+*   Ticket activity history
+*   Authenticated realtime message and ticket-status delivery
+*   Customer portal and staff dashboard
 
 ### AI Assistance
 
-- [ ] AI-assisted category, priority, and summary suggestions
-- [ ] AI-generated reply drafts with human review and approval
-- [ ] Background job processing using Redis and BullMQ
-- [ ] Retries, failure recovery, and idempotent processing
+*   AI-assisted category, priority, and summary suggestions
+*   AI-generated reply drafts with human review and approval
+*   Background job processing using Redis and BullMQ
+*   Retries, failure recovery, and idempotent processing
 
 ### Engineering and Delivery
 
-- [ ] Automated tests and API documentation
-- [ ] Security checks, structured logging, and AI evaluation
-- [ ] Docker Compose setup and CI/CD with GitHub Actions
-- [ ] AWS deployment and demonstration
+*   Automated tests and API documentation
+*   Security checks, structured logging, and AI evaluation
+*   Docker Compose setup and CI/CD with GitHub Actions
+*   AWS deployment and demonstration
 
 ## Technology Stack
 
@@ -56,19 +56,19 @@ Small support teams often spend significant time manually reviewing, categorizin
 | Database | PostgreSQL |
 | ORM | Prisma ORM 7 |
 | Authentication | Better Auth, PostgreSQL-backed sessions, HttpOnly cookies and database-backed RBAC |
-| Job queue (planned) | Redis, BullMQ |
-| AI integration (planned) | Hosted LLM API, structured output validation |
+| Job queue | Redis, BullMQ |
+| AI integration | Gemini via Google Gen AI SDK, JSON Schema and Zod validation |
 | Testing | Jest, Supertest, Node.js test runner, Socket.IO client; Playwright and k6 planned |
 | Realtime | Socket.IO, NestJS gateways, in-process events |
 | Deployment (planned) | Docker Compose, GitHub Actions, AWS EC2 |
 
 ## Architecture
 
-The project follows a modular monolith architecture with a separately running background worker planned for asynchronous AI processing.
+The project follows a modular monolith architecture with a separate background worker for asynchronous AI processing.
 
 ### Current Foundation
 
-```mermaid
+```
 flowchart LR
     U[Browser] --> F[Next.js]
     F -->|REST API| A[NestJS]
@@ -77,9 +77,9 @@ flowchart LR
     P --> D[(PostgreSQL)]
 ```
 
-### Target MVP Architecture
+### AI Processing Architecture
 
-```mermaid
+```
 flowchart TD
     U[Customer / Agent / Admin] --> F[Next.js]
     F -->|REST API| A[NestJS API]
@@ -93,16 +93,16 @@ flowchart TD
 
 Key design principles:
 
-- PostgreSQL is the source of truth for application data.
-- NestJS owns business logic, authorization, and database access.
-- AI processing must not block ticket creation or normal support operations.
-- AI suggestions remain private until explicitly reviewed and applied by authorized staff.
-- AI-generated replies are never sent automatically.
-- The MVP avoids unnecessary microservices, Kubernetes, and model fine-tuning.
+*   PostgreSQL is the source of truth for application data.
+*   NestJS owns business logic, authorization, and database access.
+*   AI processing must not block ticket creation or normal support operations.
+*   AI suggestions remain private until explicitly reviewed and applied by authorized staff.
+*   AI-generated replies are never sent automatically.
+*   The MVP avoids unnecessary microservices, Kubernetes, and model fine-tuning.
 
 ## Repository Structure
 
-```text
+```
 ai-support-platform/
 ├── apps/
 │   ├── api/                 # NestJS backend
@@ -116,29 +116,29 @@ ai-support-platform/
 └── README.md
 ```
 
-A background worker, shared packages, infrastructure configuration, and project documentation will be added as development progresses.
+The API and worker have separate entry points in `apps/api/src/main.ts` and `apps/api/src/worker-main.ts`. AI provider adapters and prompts live in `src/ai/`; job APIs, queue integration and lifecycle management live in `src/ai-jobs/`. Shared packages and deployment infrastructure remain planned.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 22.22.1+ or 24 LTS (24 LTS recommended; installed validation: 24.21.0)
-- npm
-- Git
-- PostgreSQL installed and running locally
-- PostgreSQL CLI (`psql`) or pgAdmin
+*   Node.js 22.22.1+ or 24 LTS (24 LTS recommended; installed validation: 24.21.0)
+*   npm
+*   Git
+*   PostgreSQL installed and running locally
+*   PostgreSQL CLI (`psql`) or pgAdmin
 
-Docker and Redis are not required for the current local development stage.
+Redis and a Gemini API key are required to process AI jobs. The HTTP API can run without the AI worker. Docker is optional for running Redis locally.
 
-### 1. Clone and Install Dependencies
+### 1\. Clone and Install Dependencies
 
-```bash
+```
 git clone https://github.com/AmiruHoradagoda/ai-support-platform.git
 cd ai-support-platform
 npm install
 ```
 
-### 2. Configure PostgreSQL
+### 2\. Configure PostgreSQL
 
 Preserve the original `ai_support` and `ai_support_shadow` databases. Better Auth development uses a separate pair. Create them only if they do not already exist, with your existing development database owner:
 
@@ -149,7 +149,7 @@ CREATE DATABASE ai_support_ba_shadow OWNER support_user;
 
 The shadow database must remain separate: Prisma development commands may reset it.
 
-### 3. Configure Environment Variables
+### 3\. Configure Environment Variables
 
 Copy `apps/api/.env.example` to `apps/api/.env` and replace its placeholders. Keep the isolated database names. URL-encode reserved characters in database passwords. Generate a random `BETTER_AUTH_SECRET` of at least 32 characters; never commit it. Configure explicit backend and frontend origins using `BETTER_AUTH_URL` and `FRONTEND_URL`.
 
@@ -159,7 +159,7 @@ Create `apps/web/.env.local`:
 API_BASE_URL=http://localhost:3001
 ```
 
-### 4. Apply Database Migrations
+### 4\. Apply Database Migrations
 
 Inspect pending SQL before applying migrations. From the repository root:
 
@@ -174,19 +174,19 @@ The migration script verifies the isolated local target before running Prisma. D
 
 Step 2.2C mounts Better Auth inside NestJS using the existing PrismaService. The backend build and start commands below use the runtime integration.
 
-### 5. Start the Application
+### 5\. Start the Application
 
 Run these commands in two separate terminals from the repository root.
 
 **Backend:**
 
-```bash
+```
 npm run start:dev --workspace=apps/api
 ```
 
 **Frontend:**
 
-```bash
+```
 npm run dev --workspace=apps/web
 ```
 
@@ -215,7 +215,7 @@ Database schema changes are managed through version-controlled migrations rather
 
 Run from the repository root with the development environment configured:
 
-```bash
+```
 # Backend unit tests
 npm run test --workspace=apps/api
 
@@ -260,7 +260,7 @@ The pinned `auth` CLI matches Better Auth 1.7.30. The older `@better-auth/cli` p
 
 The installed community integration `@thallesp/nestjs-better-auth@2.8.0` supports `forRootAsync`. AuthModule injects the existing NestJS-managed PrismaService into `createAuth`, creating one Better Auth instance per application without a second runtime client or pool. PrismaService retains connection and shutdown ownership. No dependency upgrade or ESM conversion was needed; the installed Node 24, TypeScript NodeNext/CommonJS, NestJS 11 and Jest setup were validated together.
 
-```mermaid
+```
 flowchart LR
     Browser -->|/api/auth/* raw body| Bridge[Better Auth NestJS integration]
     Bridge --> Auth[Shared Better Auth instance]
@@ -286,13 +286,13 @@ Bootstrap disables Nest's default body parser. The integration supplies JSON and
 
 Registration body:
 
-```json
+```
 {"name":"Example Customer","email":"customer@example.com","password":"ExamplePassword123!"}
 ```
 
 Login body:
 
-```json
+```
 {"email":"customer@example.com","password":"ExamplePassword123!"}
 ```
 
@@ -302,9 +302,9 @@ Use an allowed Origin header on browser-style writes and retain the issued cooki
 
 Sessions expire 24 hours after creation with no automatic refresh or cookie cache. The `ai-support.session_token` cookie is HttpOnly, SameSite=Lax and Path=/; Secure is enabled for HTTPS and intentionally absent on HTTP localhost. Logout invalidates the database session immediately. Invalid, expired and revoked cookies cannot access protected routes.
 
-The integration's global authentication guard protects routes by default. The application's `@Public()` decorator combines Better Auth's anonymous metadata with application public-route metadata to preserve public root and health routes. A session-create database hook rejects inactive or missing users. Global application guards then load the current database user, check roles and enforce business CSRF. Staff management and administrative account disabling/bulk session revocation remain deferred to B04.
+The integration's global authentication guard protects routes by default. The application's `@Public()` decorator combines Better Auth's anonymous metadata with application public-route metadata to preserve public root and health routes. A session-create database hook rejects inactive or missing users. Global application guards then load the current database user, check roles and enforce business CSRF. Admins can create and list agents and disable an agent, revoking that agent's sessions.
 
-Role and active are server-controlled on both public registration and profile updates. Auth CSRF and origin checks remain explicitly enabled, including under NODE_ENV=test. The mounted `/api/auth/*` routes bypass Nest business guards, so the auth HTTP handler separately checks current account status and role for existing sessions. Logout remains available to disabled users and retains Better Auth's origin/CSRF checks. Direct server-side `auth.api.*` calls do not pass through this HTTP wrapper.
+Role and active are server-controlled on both public registration and profile updates. Auth CSRF and origin checks remain explicitly enabled, including under NODE\_ENV=test. The mounted `/api/auth/*` routes bypass Nest business guards, so the auth HTTP handler separately checks current account status and role for existing sessions. Logout remains available to disabled users and retains Better Auth's origin/CSRF checks. Direct server-side `auth.api.*` calls do not pass through this HTTP wrapper.
 
 In-memory rate limiting suits one development process. Proxy deployment must establish trusted client-IP forwarding and a shared limiter before scaling. Auth/ORM error payload logging is disabled/redacted to keep credentials and session data out of logs; operational diagnostics should later use a structured redaction policy.
 
@@ -312,12 +312,12 @@ In-memory rate limiting suits one development process. Proxy deployment must est
 
 Business requests execute in this order: Better Auth session authentication, `ActiveUserGuard`, `RolesGuard`, `CsrfGuard`, validation, then the controller/service.
 
-- `ROLES` and the `Role` union define CUSTOMER, AGENT and ADMIN. Prisma retains a String role field and PostgreSQL enforces its CHECK constraint. Unknown database roles fail closed.
-- `ActiveUserGuard` derives identity from the validated session and loads the current database profile. `@CurrentUser()` reuses that request context without a second profile query. It exposes only id, name, email, role and active.
-- Use the application's `@Roles(ROLES.AGENT, ROLES.ADMIN)` decorator to allow any listed role. Method metadata replaces controller metadata; an empty list denies everyone. ADMIN has no implicit bypass.
-- Protected endpoints without role restrictions accept any active authenticated application role. Effective public metadata combined with role restrictions returns 403.
-- Missing, invalid, expired or revoked sessions return 401. A valid session belonging to a disabled account returns 403. Deleted accounts normally have their sessions removed by database cascade.
-- Ticket and message services enforce ownership and assignment through `TicketAccessService`. Role checks alone do not complete object-level authorization.
+*   `ROLES` and the `Role` union define CUSTOMER, AGENT and ADMIN. Prisma retains a String role field and PostgreSQL enforces its CHECK constraint. Unknown database roles fail closed.
+*   `ActiveUserGuard` derives identity from the validated session and loads the current database profile. `@CurrentUser()` reuses that request context without a second profile query. It exposes only id, name, email, role and active.
+*   Use the application's `@Roles(ROLES.AGENT, ROLES.ADMIN)` decorator to allow any listed role. Method metadata replaces controller metadata; an empty list denies everyone. ADMIN has no implicit bypass.
+*   Protected endpoints without role restrictions accept any active authenticated application role. Effective public metadata combined with role restrictions returns 403.
+*   Missing, invalid, expired or revoked sessions return 401. A valid session belonging to a disabled account returns 403. Deleted accounts normally have their sessions removed by database cascade.
+*   Ticket and message services enforce ownership and assignment through `TicketAccessService`. Role checks alone do not complete object-level authorization.
 
 ### Business CSRF and CORS contract
 
@@ -325,10 +325,10 @@ Business requests execute in this order: Better Auth session authentication, `Ac
 
 For unsafe NestJS business requests:
 
-- Send an exact allowed `Origin` and `X-CSRF-Protection: 1`.
-- Missing, untrusted and literal `null` origins are rejected, even with the custom header. Postman/API clients must supply Origin too.
-- Requests carrying a body must use `Content-Type: application/json`; form, multipart and text bodies are rejected with 415. Bodyless requests, including DELETE, do not require a content type.
-- GET, HEAD and OPTIONS are exempt from the business CSRF guard. Keep GET/HEAD read-only. CORS handles preflight requests; untrusted origins receive no allow-origin header.
+*   Send an exact allowed `Origin` and `X-CSRF-Protection: 1`.
+*   Missing, untrusted and literal `null` origins are rejected, even with the custom header. Postman/API clients must supply Origin too.
+*   Requests carrying a body must use `Content-Type: application/json`; form, multipart and text bodies are rejected with 415. Bodyless requests, including DELETE, do not require a content type.
+*   GET, HEAD and OPTIONS are exempt from the business CSRF guard. Keep GET/HEAD read-only. CORS handles preflight requests; untrusted origins receive no allow-origin header.
 
 Better Auth's mounted endpoints use their own origin/CSRF handling and do not require the business custom header. Browser clients must send cookies with `credentials: 'include'`. The constant custom header is not a secret token; protection depends on strict origins/CORS and browser header restrictions. XSS or a compromised trusted origin can defeat this defense.
 
@@ -338,7 +338,7 @@ Use `Content-Type: application/json` and `Origin: http://localhost:3000` on auth
 
 Then log in:
 
-```http
+```
 POST http://localhost:3001/api/auth/sign-in/email
 Content-Type: application/json
 Origin: http://localhost:3000
@@ -356,7 +356,7 @@ For business writes, retain the session cookie and send the allowed Origin, JSON
 
 Public registration cannot grant ADMIN. After registering an account, the local bootstrap command can promote an existing active CUSTOMER whose UUID and email match:
 
-```bash
+```
 npm run admin:provision --workspace=apps/api -- <user-uuid> <registered-email>
 ```
 
@@ -366,14 +366,14 @@ This command changes the database. It only accepts the isolated local `ai_suppor
 
 From the repository root:
 
-```bash
+```
 npm run build --workspace=apps/api
 npm run start:prod --workspace=apps/api
 ```
 
 Prisma generation and the reviewed migrations must already be current. The build includes only src and emits dist/main.js; CLI/schema-generation files are excluded from the runtime build. Development watch mode remains available through `npm run start:dev --workspace=apps/api`.
 
-```bash
+```
 npm run test --workspace=apps/api -- --runInBand
 npm run test:e2e --workspace=apps/api
 npm run test:auth-config --workspace=apps/api
@@ -382,7 +382,7 @@ npm run lint:check --workspace=apps/api
 npm run format:check --workspace=apps/api
 ```
 
-The e2e script runs both existing Jest HTTP tests and the database-backed auth contract. Auth e2e accepts only local ai_support_better_auth. It injects an interactive transaction client into the real AppModule, wraps nested auth transactions with savepoints, and unconditionally rolls back all synthetic records. Before/after table counts verify cleanup. The separate concurrency case uses real database connections, creates isolated fixtures, and deletes only those fixtures in a finally block. No migrations, resets, truncation or schema deletion run. The ordinary parsing probe exists only in tests. Synthetic forwarded IPs keep independent rate-limit cases separate; the rate-limit test deliberately reuses one IP. Security policy is not disabled for testing. Do not run this suite concurrently with application writers, since its count comparison assumes a stable database.
+The e2e script runs both existing Jest HTTP tests and the database-backed auth contract. Auth e2e accepts only local ai\_support\_better\_auth. It injects an interactive transaction client into the real AppModule, wraps nested auth transactions with savepoints, and unconditionally rolls back all synthetic records. Before/after table counts verify cleanup. The separate concurrency case uses real database connections, creates isolated fixtures, and deletes only those fixtures in a finally block. No migrations, resets, truncation or schema deletion run. The ordinary parsing probe exists only in tests. Synthetic forwarded IPs keep independent rate-limit cases separate; the rate-limit test deliberately reuses one IP. Security policy is not disabled for testing. Do not run this suite concurrently with application writers, since its count comparison assumes a stable database.
 
 Authentication policy tests are in `apps/api/test/auth-config.test.cjs`. Mocked HTTP access-policy tests are in `app.e2e-spec.ts`. Real session/password/database tests are in `auth-runtime.test.cjs`, with setup and rollback helpers in `test/helpers/auth-runtime.cjs`. These use NestJS's existing `Test.createTestingModule()` utilities. No separate production testing module is needed.
 
@@ -410,7 +410,7 @@ All business endpoints require an active authenticated session. Business writes 
 
 Create a ticket while signed in as a customer:
 
-```http
+```
 POST http://localhost:3001/tickets
 Content-Type: application/json
 Origin: http://localhost:3000
@@ -446,7 +446,7 @@ Messages are saved through REST before the service publishes a realtime event. A
 
 Start the API in one terminal. In a second PowerShell terminal, run from `apps/api`:
 
-```powershell
+```
 $env:SUPPORT_TEST_TICKET_ID = (Read-Host "Existing test ticket UUID").Trim()
 $cookieValue = (Read-Host "Session cookie value without the cookie name").Trim()
 $env:SUPPORT_TEST_COOKIE = "ai-support.session_token=$cookieValue"
@@ -466,11 +466,152 @@ From the repository root, the test path is `apps/api/test/realtime-delivery.inte
 
 If the test fails:
 
-- `Test ticket ID required`: set the variables in the same terminal before running the test.
-- `websocket error` with `ECONNREFUSED`: start the API and check its startup output and port.
-- `Authentication required`: use a valid session cookie including the cookie name.
-- HTTP 403 when creating a ticket: sign in as a customer; agents/admins cannot create customer tickets.
-- Delivery timeout: check API event-handler logs and restart the API after gateway changes.
+*   `Test ticket ID required`: set the variables in the same terminal before running the test.
+*   `websocket error` with `ECONNREFUSED`: start the API and check its startup output and port.
+*   `Authentication required`: use a valid session cookie including the cookie name.
+*   HTTP 403 when creating a ticket: sign in as a customer; agents/admins cannot create customer tickets.
+*   Delivery timeout: check API event-handler logs and restart the API after gateway changes.
+
+## AI Jobs and Human Review
+
+Ticket creation writes a `TRIAGE` job in the same database transaction as the ticket. The HTTP process does not call Gemini. A separate worker dispatches queued database jobs to BullMQ, generates structured output, validates it with Zod, and persists the suggestion. `TRIAGE` recommends category, priority and a summary; `REPLY_DRAFT` generates a suggested reply using conversation context.
+
+### Start Redis and the AI worker
+
+Configure these values in `apps/api/.env`, using `.env.example` as the template:
+
+```
+REDIS_URL=redis://127.0.0.1:6379
+AI_PROCESSING_ENABLED=true
+AI_PROVIDER=gemini
+AI_MODEL=<model-available-to-your-Gemini-account>
+GEMINI_API_KEY=<your-api-key>
+```
+
+Keep credentials out of version control. The worker exits with `AI processing is disabled` unless `AI_PROCESSING_ENABLED` is exactly `true`. When disabled, ticket creation still records queued triage jobs for later processing.
+
+If Redis is not already running, one local Docker option is:
+
+```
+docker run -d --name ai-support-redis -p 127.0.0.1:6379:6379 redis:7-alpine
+docker exec ai-support-redis redis-cli ping
+```
+
+Wait for `PONG`. On subsequent runs, use `docker start ai-support-redis` instead of creating the container again.
+
+After applying reviewed migrations and generating Prisma Client, build and start the worker from `apps/api` in a separate terminal:
+
+```
+npm run build
+npm run start:worker
+```
+
+Keep the API running separately with `npm run start:dev`. The worker executes compiled files in `dist`, so rebuild and restart it after worker or provider changes. It polls for queued jobs, recovers stale running work, and closes worker, Redis and Nest resources on shutdown.
+
+### Staff AI endpoints
+
+These endpoints require an active assigned agent or an admin. Customers cannot read or review AI suggestions. POST requests use the same session cookie, Origin and CSRF headers as other business writes.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/tickets/:ticketId/ai-jobs` | Paginated ticket jobs |
+| GET | `/ai-jobs/:jobId` | Job status, attempts, execution, error code and suggestion reference |
+| POST | `/tickets/:ticketId/ai-jobs/reply-draft` | Request a reply draft; returns 202 |
+| POST | `/ai-jobs/:jobId/retry` | Requeue an eligible failed job; returns 202 |
+| GET | `/tickets/:ticketId/ai-suggestions?type=TRIAGE` | Paginated triage suggestions; use `REPLY_DRAFT` for replies |
+| POST | `/ai-suggestions/:suggestionId/accept` | Accept the original recommendation; returns 200 |
+| POST | `/ai-suggestions/:suggestionId/edit-triage` | Review edited category, priority and summary; returns 200 |
+| POST | `/ai-suggestions/:suggestionId/edit-reply-draft` | Review an edited draft; returns 200 |
+| POST | `/ai-suggestions/:suggestionId/reject` | Reject a pending suggestion; returns 200 |
+| POST | `/ai-suggestions/:suggestionId/send` | Send an approved reply; returns 200 |
+
+Edited triage payload:
+
+```
+{
+  "category": "ACCOUNT",
+  "priority": "NORMAL",
+  "summary": "The customer needs help accessing their account."
+}
+```
+
+Edited reply payload:
+
+```
+{
+  "draft": "Thank you for contacting support. We will help you recover access."
+}
+```
+
+Triage acceptance or editing updates the ticket's classification and records the review in the activity log. The original AI result is preserved. Accepting or editing a reply only approves it; sending is a separate explicit action. Pending or rejected replies cannot be sent. A unique message-to-suggestion link prevents repeated send requests from creating duplicate messages. Saved replies use the existing message history and realtime delivery flow.
+
+Only one reply-draft job may be queued or running per ticket. Wait for it to finish before requesting another. Failed jobs can be manually retried after a 30-second cooldown, up to three executions. Each execution allows up to three processing attempts, with exponential backoff for retryable failures. Closed tickets reject new draft requests and manual retries. Provider errors such as `PROVIDER_UNAVAILABLE` can reflect connectivity or provider availability; check worker logs and configuration before retrying.
+
+### AI integration tests
+
+Run the normal merge checks from the repository root:
+
+```
+npm run test --workspace=apps/api -- --runInBand
+npm run lint:check --workspace=apps/api
+npm run format:check --workspace=apps/api
+npm run build --workspace=apps/api
+```
+
+The latest unit-test verification passed 12 suites and 22 tests. Manual AI integration tests are separate from Jest and require their own fixtures:
+
+| Test file in `apps/api/test` | Requirements |
+| --- | --- |
+| `ai-worker.integration.cjs` | Current build, local isolated PostgreSQL database, synthetic ticket UUID, dedicated Redis at `redis://127.0.0.1:6380`; uses a mock generator for retry, permanent failure, exhaustion and stale-result cases |
+| `ai-triage-review.integration.cjs` | Running API, open ticket assigned to the test agent, one pending triage suggestion, agent and customer session cookies |
+| `ai-reply-review.integration.cjs` | Running API with realtime gateway, open ticket assigned to the test agent, two pending reply drafts, agent cookie and the ticket owner's customer cookie |
+
+For the worker test, start a dedicated test Redis instance, verify `PONG`, then run from `apps/api`:
+
+```
+docker run -d --name ai-support-redis-test -p 127.0.0.1:6380:6379 redis:7-alpine
+docker exec ai-support-redis-test redis-cli ping
+npm run build
+$env:SUPPORT_TEST_TICKET_ID = (Read-Host "Synthetic ticket UUID").Trim()
+$env:REDIS_URL = 'redis://127.0.0.1:6380'
+try {
+    node --test .\test\ai-worker.integration.cjs
+} finally {
+    Remove-Item Env:SUPPORT_TEST_TICKET_ID -ErrorAction SilentlyContinue
+    Remove-Item Env:REDIS_URL -ErrorAction SilentlyContinue
+    docker stop ai-support-redis-test
+}
+```
+
+For later runs, start the existing test container with `docker start ai-support-redis-test`. Run this test without other workers consuming the test Redis queue. The test deletes its database fixtures and retained queue jobs; it uses an existing ticket without deleting it.
+
+To prepare review fixtures, let the AI worker complete the required jobs successfully and leave the suggestions `PENDING`. For the reply test, request and finish two draft jobs sequentially. Sign in separately as the assigned agent and ticket-owning customer, then run from `apps/api`:
+
+```
+function Get-TestCookie {
+    param([string]$Prompt)
+    $token = [Net.NetworkCredential]::new(
+        "",
+        (Read-Host $Prompt -AsSecureString)
+    ).Password.Trim()
+    return "ai-support.session_token=$token"
+}
+
+$env:SUPPORT_TEST_TICKET_ID = (Read-Host "Synthetic ticket UUID").Trim()
+$env:SUPPORT_TEST_COOKIE = Get-TestCookie 'Agent session token value'
+$env:SUPPORT_TEST_CUSTOMER_COOKIE = Get-TestCookie 'Customer session token value'
+try {
+    node --test .\test\ai-triage-review.integration.cjs
+    # Alternatively, with two pending reply drafts:
+    # node --test .\test\ai-reply-review.integration.cjs
+} finally {
+    Remove-Item Env:SUPPORT_TEST_TICKET_ID -ErrorAction SilentlyContinue
+    Remove-Item Env:SUPPORT_TEST_COOKIE -ErrorAction SilentlyContinue
+    Remove-Item Env:SUPPORT_TEST_CUSTOMER_COOKIE -ErrorAction SilentlyContinue
+}
+```
+
+Paste only the complete signed cookie value at these prompts; the helper adds its name. Review tests change real suggestions, ticket classifications, messages and activity records without rollback. Use synthetic data. Rerunning requires fresh pending suggestions. A failed generation job has no suggestion until a later successful execution.
 
 ## Development Roadmap
 
@@ -478,7 +619,7 @@ If the test fails:
 | --- | --- | --- |
 | 1 | Application foundation and backend authentication | Implemented; merge checks required |
 | 2 | Core support workflow | Backend staff management, tickets, activity history, messaging and realtime delivery implemented; frontend pending |
-| 3 | AI integration and background processing | Planned |
+| 3 | AI integration and background processing | Backend Gemini generation, queue processing, retries and human review implemented |
 | 4 | Testing, security, and engineering quality | Backend automated checks implemented; broader coverage and delivery checks ongoing |
 | 5 | Deployment and portfolio showcase | Planned |
 
