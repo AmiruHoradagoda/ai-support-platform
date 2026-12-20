@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { authClient } from "@/lib/auth/auth-client";
+import { getRoleHome } from "@/features/auth/utils/role-home";
 import {
   CURRENT_USER_QUERY_KEY,
   getCurrentUser,
@@ -56,7 +57,7 @@ export default function LoginPage() {
       const user = await getCurrentUser();
 
       queryClient.setQueryData(CURRENT_USER_QUERY_KEY, user);
-      router.replace("/api-check");
+      router.replace(getRoleHome(user.role));
     } catch {
       setError("root", {
         message: "Unable to complete sign-in. Please try again.",
