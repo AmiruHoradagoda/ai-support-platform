@@ -6,8 +6,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { authClient } from "@/lib/auth/auth-client";
-import { getCurrentUser } from "@/features/auth/api/get-current-user";
-
+import {
+  CURRENT_USER_QUERY_KEY,
+  getCurrentUser,
+} from "@/features/auth/api/get-current-user";
 import {
   loginSchema,
   type LoginFormValues,
@@ -53,8 +55,7 @@ export default function LoginPage() {
 
       const user = await getCurrentUser();
 
-      queryClient.setQueryData(["current-user"], user);
-
+      queryClient.setQueryData(CURRENT_USER_QUERY_KEY, user);
       router.replace("/api-check");
     } catch {
       setError("root", {
