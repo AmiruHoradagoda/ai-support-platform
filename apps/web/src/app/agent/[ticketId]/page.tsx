@@ -1,0 +1,108 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+
+import { ApiError } from "@/lib/api/api-error";
+
+import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
+import { useTicketDetails } from "@/features/tickets/hooks/use-ticket-details";
+import { useClaimTicket } from "@/features/tickets/hooks/use-claim-ticket";
+import { TicketDetailsCard } from "@/features/tickets/components/ticket-details-card";
+import { TicketStatusControl } from "@/features/tickets/components/ticket-status-control";
+
+export default function AgentTicketDetailsPage() {
+  const { ticketId } = useParams<{ ticketId: string }>();
+
+  const { data: user } = useCurrentUser();
+
+  const userId = user?.role === "AGENT" ? user.id : undefined;
+
+  const ticketQuery = useTicketDetails(userId, ticketId);
+
+  const claimMutation = useClaimTicket(userId);
+
+  if (ticketQuery.isPending) {
+    return <p>Loading ticket...</p>;
+  }
+
+  if (ticketQuery.isError) {
+    const error = ticketQuery.error;
+
+    return (
+      <div className="space-y-4">
+        <Link href="/agent" className="text-primary">
+          Back to Ticket Queue
+        </Link>
+
+        <p className="text-danger">
+          {error instanceof ApiError && error.status === 404
+            ? "Ticket not found."
+            : error.message}
+        </p>
+      </div>
+    );
+  }
+
+  const ticket = ticketQuery.data;
+
+  const isAssignedToMe = Boolean(userId) && ticket.assignedAgentId === userId;
+
+  const canClaim =
+    Boolean(userId) &&
+    ticket.assignedAgentId === null &&
+    ticket.status !== "CLOSED";
+
+  return (
+    <div className="space-y-6">
+      <Link href="/agent" className="text-sm text-primary hover:underline">
+        Back to Ticket Queue
+      </Link>
+
+      <TicketDetailsCard ticket={ticket} />
+
+      <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
+        <h2 className="text-lg font-semibold">Ticket Assignment</h2>
+
+        {isAssignedToMe ? (
+          <p className="text-green-600">This ticket is assigned to you.</p>
+        ) : ticket.assignedAgentId ? (
+          <p className="text-muted">
+            This ticket is assigned to another agent. You have read-only access.
+          </p>
+        ) : (
+          <p className="text-muted">This ticket is unassigned.</p>
+        )}
+
+        {canClaim && (
+          <button
+            type="button"
+            disabled={claimMutation.isPending}
+            onClick={() => claimMutation.mutate(ticket.id)}
+            className="rounded-md bg-primary px-4 py-2 text-white disabled:opacity-50"
+          >
+            {claimMutation.isPending ? "Claiming..." : "Claim Ticket"}
+          </button>
+        )}
+
+        {claimMutation.isError && (
+          <p role="alert" className="text-sm text-danger">
+            {claimMutation.error.message}
+          </p>
+        )}
+      </section>
+
+      {isAssignedToMe && userId && (
+        <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
+          <h2 className="text-lg font-semibold">Ticket Management</h2>
+
+          <TicketStatusControl
+            key={ticket.id}
+            ticket={ticket}
+            userId={userId}
+          />
+        </section>
+      )}
+    </div>
+  );
+}

@@ -9,6 +9,7 @@ import type {
   TicketQueueParams,
   TicketQueueItem,
   ClaimTicketResult,
+  TicketStatus,
 } from "../types";
 
 export function createTicket(input: CreateTicketInput) {
@@ -64,4 +65,15 @@ export function claimTicket(ticketId: string) {
       method: "POST",
     },
   );
+}
+
+export function updateTicketStatus(ticketId: string, status: TicketStatus) {
+  return apiFetch<{
+    id: string;
+    status: TicketStatus;
+    updatedAt: string;
+  }>(`/tickets/${encodeURIComponent(ticketId)}/status`, {
+    method: "PATCH",
+    body: { status },
+  });
 }
