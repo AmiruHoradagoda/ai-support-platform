@@ -1,0 +1,2 @@
+export const AI_MAX_EXECUTIONS = 3;
+export const AI_MANUAL_RETRY_COOLDOWN_MS = 30_000;
