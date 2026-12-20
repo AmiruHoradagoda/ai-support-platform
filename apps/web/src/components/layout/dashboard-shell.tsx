@@ -10,6 +10,7 @@ import { useUiStore } from "@/providers/ui-store-provider";
 
 import { SidebarToggle } from "./sidebar-toggle";
 import { NAVIGATION, WORKSPACE_TITLES } from "./navigation";
+import { AccountActions } from "./account-actions";
 
 type DashboardShellProps = {
   children: ReactNode;
@@ -74,13 +75,15 @@ export function DashboardShell({ children, role }: DashboardShellProps) {
       <div className="min-w-0 flex-1">
         <header
           className="flex min-h-16 items-center gap-4
-            border-b border-border bg-surface px-6 py-3"
+          border-b border-border bg-surface px-6 py-3"
         >
           <div className="hidden md:block">
             <SidebarToggle />
           </div>
 
-          <h1 className="font-semibold">{WORKSPACE_TITLES[role]}</h1>
+          <h1 className="flex-1 font-semibold">{WORKSPACE_TITLES[role]}</h1>
+
+          <AccountActions />
         </header>
 
         <main className="p-6">{children}</main>

@@ -1,22 +1,40 @@
-import { Suspense } from "react";
-import { BackendStatus } from "@/components/backend-status";
+"use client";
 
-export default function Home() {
-  return (
-    <main className="min-h-screen p-10">
-      <h1 className="text-3xl font-bold">AI Support Platform</h1>
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
-      <p className="mt-2 text-gray-500">
-        AI-powered customer support management
-      </p>
+import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
+import { getRoleHome } from "@/features/auth/utils/role-home";
+import { Button } from "@/components/ui/button";
 
-      <div className="mt-6 rounded-lg border p-4">
-        <h2 className="font-semibold">Backend Status</h2>
+export default function HomePage() {
+  const router = useRouter();
 
-        <Suspense fallback={<p className="text-gray-500">Checking...</p>}>
-          <BackendStatus />
-        </Suspense>
-      </div>
-    </main>
-  );
+  const {
+    data: user,
+    isPending,
+    isFetchedAfterMount,
+    isError,
+    refetch,
+  } = useCurrentUser();
+
+  useEffect(() => {
+    if (isPending || !isFetchedAfterMount || isError) {
+      return;
+    }
+
+    router.replace(user?.active ? getRoleHome(user.role) : "/login");
+  }, [user, isPending, isFetchedAfterMount, isError, router]);
+
+  if (isError) {
+    return (
+      <main className="space-y-4 p-6">
+        <p>Unable to verify your session.</p>
+
+        <Button onClick={() => refetch()}>Try again</Button>
+      </main>
+    );
+  }
+
+  return <main className="p-6">Checking session...</main>;
 }
