@@ -10,6 +10,8 @@ import { useTicketDetails } from "@/features/tickets/hooks/use-ticket-details";
 import { useClaimTicket } from "@/features/tickets/hooks/use-claim-ticket";
 import { TicketDetailsCard } from "@/features/tickets/components/ticket-details-card";
 import { TicketStatusControl } from "@/features/tickets/components/ticket-status-control";
+import { TicketClassificationControl } from "@/features/tickets/components/ticket-classification-control";
+import { TicketActivityTimeline } from "@/features/tickets/components/ticket-activity-timeline";
 
 export default function AgentTicketDetailsPage() {
   const { ticketId } = useParams<{ ticketId: string }>();
@@ -101,6 +103,26 @@ export default function AgentTicketDetailsPage() {
             ticket={ticket}
             userId={userId}
           />
+          <TicketStatusControl
+            key={`status-${ticket.id}`}
+            ticket={ticket}
+            userId={userId}
+          />
+
+          <hr className="border-border" />
+
+          <TicketClassificationControl
+            key={`classification-${ticket.id}`}
+            ticket={ticket}
+            userId={userId}
+          />
+          {userId && (
+            <TicketActivityTimeline
+              key={ticket.id}
+              userId={userId}
+              ticketId={ticket.id}
+            />
+          )}
         </section>
       )}
     </div>

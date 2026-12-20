@@ -16,9 +16,8 @@ export function useClaimTicket(userId: string | undefined) {
 
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ticketKeys.queues(userId),
+          queryKey: ticketKeys.activities(userId, ticketId),
         }),
-
         queryClient.invalidateQueries({
           queryKey: ticketKeys.detail(userId, ticketId),
         }),

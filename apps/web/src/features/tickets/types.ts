@@ -89,3 +89,20 @@ export type ClaimTicketResult = {
   id: string;
   assignedAgentId: string;
 };
+
+export type UpdateTicketClassificationInput = {
+  priority?: TicketPriority;
+  category?: TicketCategory;
+};
+
+export type TicketActivity = {
+  id: string;
+  action: string;
+  metadata: unknown;
+  createdAt: string;
+
+  actor: {
+    id: string;
+    name: string;
+  } | null;
+};

@@ -10,6 +10,8 @@ import type {
   TicketQueueItem,
   ClaimTicketResult,
   TicketStatus,
+  UpdateTicketClassificationInput,
+  TicketActivity,
 } from "../types";
 
 export function createTicket(input: CreateTicketInput) {
@@ -76,4 +78,28 @@ export function updateTicketStatus(ticketId: string, status: TicketStatus) {
     method: "PATCH",
     body: { status },
   });
+}
+export function updateTicketClassification(
+  ticketId: string,
+  input: UpdateTicketClassificationInput,
+) {
+  return apiFetch<Pick<TicketSummary, "id" | "priority" | "category">>(
+    `/tickets/${encodeURIComponent(ticketId)}/classification`,
+    {
+      method: "PATCH",
+      body: input,
+    },
+  );
+}
+
+export function listTicketActivities(
+  ticketId: string,
+  page: number,
+  limit: number,
+  signal?: AbortSignal,
+) {
+  return apiFetch<PaginatedResponse<TicketActivity>>(
+    `/tickets/${encodeURIComponent(ticketId)}/activity?page=${page}&limit=${limit}`,
+    { signal },
+  );
 }

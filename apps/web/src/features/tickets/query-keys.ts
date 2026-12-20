@@ -15,4 +15,14 @@ export const ticketKeys = {
 
   queue: (userId: string, params: TicketQueueParams) =>
     ["tickets", userId, "queue", params] as const,
+
+  activities: (userId: string, ticketId: string) =>
+    ["tickets", userId, "activity", ticketId] as const,
+
+  activityPage: (
+    userId: string,
+    ticketId: string,
+    page: number,
+    limit: number,
+  ) => ["tickets", userId, "activity", ticketId, page, limit] as const,
 };

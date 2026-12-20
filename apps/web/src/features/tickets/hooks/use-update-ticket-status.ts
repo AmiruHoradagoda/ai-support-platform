@@ -21,9 +21,8 @@ export function useUpdateTicketStatus(userId: string) {
     onSettled: async (_data, _error, variables) => {
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ticketKeys.queues(userId),
+          queryKey: ticketKeys.activities(userId, variables.ticketId),
         }),
-
         queryClient.invalidateQueries({
           queryKey: ticketKeys.detail(userId, variables.ticketId),
         }),
