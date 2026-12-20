@@ -11,6 +11,7 @@ import { StaffModule } from './staff/staff.module';
 import { TicketsModule } from './tickets/tickets.module';
 import { MessagesModule } from './messages/messages.module';
 import { RealtimeModule } from './realtime/realtime.module';
+import { AiJobsModule } from './ai-jobs/ai-jobs.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -23,6 +24,7 @@ import { RealtimeModule } from './realtime/realtime.module';
     TicketsModule,
     MessagesModule,
     RealtimeModule,
+    AiJobsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
