@@ -33,6 +33,9 @@ logs/
 # Deployment metadata
 .vercel/
 
+# Local API check page
+/apps/web/src/app/api-check/page.tsx
+
 # Operating system and editor files
 .DS_Store
 Thumbs.db
