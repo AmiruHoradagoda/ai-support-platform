@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-
+import Link from "next/link";
 import { authClient } from "@/lib/auth/auth-client";
 import { getCurrentUser } from "@/features/auth/api/get-current-user";
 
@@ -123,6 +123,12 @@ export default function LoginPage() {
             Sign in
           </Button>
         </form>
+        <p className="mt-6 text-center text-sm text-muted">
+          Don&apos;t have an account?{" "}
+          <Link href="/register" className="text-primary">
+            Create an account
+          </Link>
+        </p>
       </div>
     </main>
   );
