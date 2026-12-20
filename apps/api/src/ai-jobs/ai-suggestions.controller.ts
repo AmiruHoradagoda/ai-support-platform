@@ -13,14 +13,17 @@ import { ROLES } from '../auth/types/role';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
-
+import { MessagesService } from '../messages/messages.service';
 import { AiSuggestionReviewService } from './ai-suggestion-review.service';
 import { EditTriageDto } from './dto/edit-triage.dto';
 import { EditReplyDraftDto } from './dto/edit-reply-draft.dto';
 @Controller('ai-suggestions')
 @Roles(ROLES.AGENT, ROLES.ADMIN)
 export class AiSuggestionsController {
-  constructor(private readonly reviewService: AiSuggestionReviewService) {}
+  constructor(
+    private readonly reviewService: AiSuggestionReviewService,
+    private readonly messagesService: MessagesService,
+  ) {}
 
   @Post(':suggestionId/accept')
   @HttpCode(HttpStatus.OK)
@@ -60,5 +63,15 @@ export class AiSuggestionsController {
     @Body() dto: EditReplyDraftDto,
   ) {
     return this.reviewService.editReplyDraft(suggestionId, user, dto);
+  }
+
+  @Post(':suggestionId/send')
+  @HttpCode(HttpStatus.OK)
+  sendApprovedReply(
+    @Param('suggestionId', ParseUUIDPipe)
+    suggestionId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.messagesService.sendApprovedReply(suggestionId, user);
   }
 }

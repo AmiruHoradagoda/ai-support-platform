@@ -394,6 +394,12 @@ export class AiJobsService {
                 execution: true,
               },
             },
+            sentMessage: {
+              select: {
+                id: true,
+                createdAt: true,
+              },
+            },
           },
         });
       },

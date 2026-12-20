@@ -17,6 +17,16 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SendMessageDto } from './dto/send-message.dto';
 import { MessageListDto } from './dto/message-list.dto';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+
+import { InternalServerErrorException } from '@nestjs/common';
+
+import {
+  AiJobType,
+  AiJobStatus,
+  AiReviewStatus,
+} from '../generated/prisma/enums';
+
+import { replyDraftOutputSchema } from '../ai/schemas/ai-output.schemas';
 const MESSAGE_SELECT = {
   id: true,
   ticketId: true,
@@ -200,5 +210,128 @@ export class MessagesService {
     });
 
     return message;
+  }
+  async sendApprovedReply(suggestionId: string, user: AuthenticatedUser) {
+    const scope = this.ticketAccess.buildManagementScope(user);
+
+    const where: Prisma.AiSuggestionWhereInput = {
+      id: suggestionId,
+      job: {
+        is: {
+          ticket: {
+            is: scope,
+          },
+        },
+      },
+    };
+
+    const result = await this.prisma.$transaction(
+      async (tx) => {
+        const initial = await tx.aiSuggestion.findFirst({
+          where,
+          select: {
+            job: {
+              select: {
+                ticketId: true,
+              },
+            },
+          },
+        });
+
+        if (!initial) {
+          throw new NotFoundException('Suggestion not found');
+        }
+
+        const ticketId = initial.job.ticketId;
+
+        await tx.$queryRaw`
+        SELECT id
+        FROM "tickets"
+        WHERE id = ${ticketId}::uuid
+        FOR UPDATE
+      `;
+
+        const suggestion = await tx.aiSuggestion.findFirst({
+          where,
+          include: {
+            job: {
+              include: {
+                ticket: true,
+              },
+            },
+            sentMessage: {
+              select: MESSAGE_SELECT,
+            },
+          },
+        });
+
+        if (!suggestion) {
+          throw new NotFoundException('Suggestion not found');
+        }
+
+        if (suggestion.job.ticketId !== ticketId) {
+          throw new ConflictException('Suggestion has changed');
+        }
+
+        if (
+          suggestion.job.type !== AiJobType.REPLY_DRAFT ||
+          suggestion.job.status !== AiJobStatus.SUCCEEDED
+        ) {
+          throw new ConflictException('Invalid reply draft');
+        }
+
+        if (
+          suggestion.reviewStatus !== AiReviewStatus.ACCEPTED &&
+          suggestion.reviewStatus !== AiReviewStatus.EDITED
+        ) {
+          throw new ConflictException('Reply is not approved');
+        }
+
+        if (suggestion.sentMessage) {
+          return {
+            message: suggestion.sentMessage,
+            created: false,
+          };
+        }
+
+        if (suggestion.job.ticket.status === TicketStatus.CLOSED) {
+          throw new ConflictException('Ticket is closed');
+        }
+
+        const parsed = replyDraftOutputSchema.safeParse(
+          suggestion.reviewedResult,
+        );
+
+        if (!parsed.success) {
+          throw new InternalServerErrorException('Invalid approved reply');
+        }
+
+        const message = await this.persistMessage(
+          tx,
+          ticketId,
+          user.id,
+          parsed.data.draft,
+          suggestionId,
+        );
+
+        return {
+          message,
+          created: true,
+        };
+      },
+      {
+        isolationLevel: 'ReadCommitted',
+      },
+    );
+
+    if (result.created) {
+      void this.events
+        .emitAsync('message.created', result.message)
+        .catch(() => {
+          this.logger.warn('Realtime message delivery failed');
+        });
+    }
+
+    return result.message;
   }
 }
