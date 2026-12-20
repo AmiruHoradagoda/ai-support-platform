@@ -9,7 +9,8 @@ import { Suspense } from "react";
 import { TicketFilters } from "@/features/tickets/components/ticket-filters";
 
 import { useTicketListParams } from "@/features/tickets/hooks/use-ticket-list-params";
-
+import { useClaimTicket } from "@/features/tickets/hooks/use-claim-ticket";
+import { ApiError } from "@/lib/api/api-error";
 export default function AgentPage() {
   return (
     <Suspense fallback={<p>Loading ticket queue...</p>}>
@@ -21,7 +22,7 @@ function AgentQueueContent() {
   const { params, applyFilters, changePage } = useTicketListParams(true);
 
   const { data: user } = useCurrentUser();
-
+  const claimMutation = useClaimTicket(user?.id);
   const { data, isPending, isError, error, refetch } = useTicketQueue(
     user?.role === "AGENT" ? user.id : undefined,
     params,
@@ -41,6 +42,25 @@ function AgentQueueContent() {
           onApply={applyFilters}
           showAssignment
         />
+        {claimMutation.isError && (
+          <div
+            role="alert"
+            className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          >
+            {claimMutation.error instanceof ApiError &&
+            claimMutation.error.status === 409
+              ? "This ticket has changed or is no longer available to claim."
+              : claimMutation.error.message}
+          </div>
+        )}
+        {claimMutation.isSuccess && (
+          <div
+            role="status"
+            className="rounded-md bg-green-50 p-3 text-sm text-green-700"
+          >
+            Ticket claimed successfully.
+          </div>
+        )}
       </div>
 
       {isPending ? (
@@ -63,8 +83,13 @@ function AgentQueueContent() {
       ) : (
         <>
           <p className="text-sm text-muted">Total tickets: {data.meta.total}</p>
-
-          <TicketQueueTable tickets={data.data} />
+          <TicketQueueTable
+            tickets={data.data}
+            onClaim={(ticketId) => claimMutation.mutate(ticketId)}
+            claimingTicketId={
+              claimMutation.isPending ? claimMutation.variables : undefined
+            }
+          />{" "}
           <div className="flex items-center justify-between">
             <button
               disabled={params.page <= 1}

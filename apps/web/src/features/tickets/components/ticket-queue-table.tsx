@@ -5,9 +5,14 @@ import { TicketStatusBadge } from "./ticket-status-badge";
 
 type Props = {
   tickets: TicketQueueItem[];
+  onClaim: (ticketId: string) => void;
+  claimingTicketId?: string;
 };
-
-export function TicketQueueTable({ tickets }: Props) {
+export function TicketQueueTable({
+  tickets,
+  onClaim,
+  claimingTicketId,
+}: Props) {
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-surface">
       <table className="w-full text-left text-sm">
@@ -19,6 +24,7 @@ export function TicketQueueTable({ tickets }: Props) {
             <th className="p-4">Priority</th>
             <th className="p-4">Category</th>
             <th className="p-4">Assigned Agent</th>
+            <th className="p-4">Actions</th>
           </tr>
         </thead>
 
@@ -50,11 +56,22 @@ export function TicketQueueTable({ tickets }: Props) {
               <td className="p-4">
                 {ticket.assignedAgent?.name ?? "Unassigned"}
               </td>
+              <td className="p-4">
+                {!ticket.assignedAgent && ticket.status !== "CLOSED" && (
+                  <button
+                    type="button"
+                    disabled={claimingTicketId !== undefined}
+                    onClick={() => onClaim(ticket.id)}
+                    className="rounded-md bg-primary px-3 py-2 text-white disabled:opacity-50"
+                  >
+                    {claimingTicketId === ticket.id ? "Claiming..." : "Claim"}
+                  </button>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
-
     </div>
   );
 }
