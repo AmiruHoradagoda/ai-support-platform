@@ -1,4 +1,4 @@
-import type { TicketListParams } from "./types";
+import type { TicketListParams, TicketQueueParams } from "./types";
 
 export const ticketKeys = {
   all: (userId: string) => ["tickets", userId] as const,
@@ -10,4 +10,9 @@ export const ticketKeys = {
 
   detail: (userId: string, ticketId: string) =>
     ["tickets", userId, "detail", ticketId] as const,
+
+  queues: (userId: string) => ["tickets", userId, "queue"] as const,
+
+  queue: (userId: string, params: TicketQueueParams) =>
+    ["tickets", userId, "queue", params] as const,
 };

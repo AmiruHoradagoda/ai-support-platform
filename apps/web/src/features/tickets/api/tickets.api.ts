@@ -6,6 +6,9 @@ import type {
   TicketDetails,
   TicketListParams,
   PaginatedResponse,
+  TicketQueueParams,
+  TicketQueueItem,
+  ClaimTicketResult,
 } from "../types";
 
 export function createTicket(input: CreateTicketInput) {
@@ -34,4 +37,31 @@ export function getTicketDetails(ticketId: string, signal?: AbortSignal) {
   return apiFetch<TicketDetails>(`/tickets/${encodeURIComponent(ticketId)}`, {
     signal,
   });
+}
+
+export function listTicketQueue(
+  params: TicketQueueParams,
+  signal?: AbortSignal,
+) {
+  const query = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") {
+      query.set(key, String(value));
+    }
+  });
+
+  return apiFetch<PaginatedResponse<TicketQueueItem>>(
+    `/tickets/queue?${query.toString()}`,
+    { signal },
+  );
+}
+
+export function claimTicket(ticketId: string) {
+  return apiFetch<ClaimTicketResult>(
+    `/tickets/${encodeURIComponent(ticketId)}/claim`,
+    {
+      method: "POST",
+    },
+  );
 }
