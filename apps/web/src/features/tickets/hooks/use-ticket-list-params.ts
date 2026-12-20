@@ -8,6 +8,7 @@ import {
   TICKET_STATUSES,
   TICKET_PRIORITIES,
   TICKET_CATEGORIES,
+  TicketQueueParams,
 } from "../types";
 
 const paramsSchema = z.object({
@@ -28,13 +29,26 @@ const paramsSchema = z.object({
   sortOrder: z.enum(["asc", "desc"]).catch("desc"),
 });
 
-export function useTicketListParams() {
+export function useTicketListParams(includeAssignment = false) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
 
-  const params = paramsSchema.parse(Object.fromEntries(searchParams.entries()));
+  const baseParams = paramsSchema.parse(
+    Object.fromEntries(searchParams.entries()),
+  );
 
+  const params: TicketQueueParams = {
+    ...baseParams,
+  };
+
+  if (includeAssignment) {
+    const assignment = searchParams.get("assignment");
+
+    if (assignment === "assigned" || assignment === "unassigned") {
+      params.assignment = assignment;
+    }
+  }
   function navigate(query: URLSearchParams) {
     router.replace(`${pathname}?${query.toString()}`, { scroll: false });
   }

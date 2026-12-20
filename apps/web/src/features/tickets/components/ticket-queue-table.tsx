@@ -54,6 +54,7 @@ export function TicketQueueTable({ tickets }: Props) {
           ))}
         </tbody>
       </table>
+
     </div>
   );
 }

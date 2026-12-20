@@ -7,15 +7,20 @@ import {
   TICKET_STATUSES,
   TICKET_PRIORITIES,
   TICKET_CATEGORIES,
-  type TicketListParams,
+  TicketQueueParams,
 } from "../types";
 
 type Props = {
-  params: TicketListParams;
-  onApply: (data: FormData) => void;
+  params: TicketQueueParams;
+  onApply: (formData: FormData) => void;
+  showAssignment?: boolean;
 };
 
-export function TicketFilters({ params, onApply }: Props) {
+export function TicketFilters({
+  params,
+  onApply,
+  showAssignment = false,
+}: Props) {
   const fields = [
     {
       name: "status",
@@ -108,7 +113,21 @@ export function TicketFilters({ params, onApply }: Props) {
           </select>
         </div>
       ))}
+      {showAssignment && (
+        <div>
+          <label className="mb-1 block text-sm font-medium">Assignment</label>
 
+          <select
+            name="assignment"
+            defaultValue={params.assignment ?? ""}
+            className="w-full rounded-md border border-border bg-surface p-2"
+          >
+            <option value="">All tickets</option>
+            <option value="assigned">Assigned</option>
+            <option value="unassigned">Unassigned</option>
+          </select>
+        </div>
+      )}
       <Button type="submit">Apply filters</Button>
     </form>
   );
