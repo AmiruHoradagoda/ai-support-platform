@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { TicketSummary } from "../types";
 import { TicketStatusBadge } from "./ticket-status-badge";
 
@@ -25,7 +26,14 @@ export function TicketTable({ tickets }: TicketTableProps) {
         <tbody className="divide-y divide-border">
           {tickets.map((ticket) => (
             <tr key={ticket.id} className="hover:bg-slate-50">
-              <td className="p-4 font-medium">{ticket.subject}</td>
+              <td className="p-4 font-medium">
+                <Link
+                  href={`/customer/tickets/${ticket.id}`}
+                  className="text-primary hover:underline"
+                >
+                  {ticket.subject}
+                </Link>
+              </td>
 
               <td className="p-4">
                 <TicketStatusBadge status={ticket.status} />
