@@ -1,4 +1,4 @@
-import { getApiHealth } from "@/lib/api";
+import { getApiHealth } from "@/lib/api/api";
 
 export async function BackendStatus() {
   let connected = false;

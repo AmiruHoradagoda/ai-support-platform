@@ -17,7 +17,7 @@ export function MessageBubble({ message, isOwnMessage }: Props) {
           {isOwnMessage ? "You" : message.author.name}
         </p>
 
-        <p className="mt-1 whitespace-pre-wrap break-words text-sm">
+        <p className="mt-1 whitespace-pre-wrap wrap-break-word text-sm">
           {message.body}
         </p>
 

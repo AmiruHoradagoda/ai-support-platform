@@ -1,5 +1,6 @@
 "use client";
 
+import { useRealtime } from "@/providers/realtime-provider";
 import { useTicketMessages } from "../hooks/use-ticket-messages";
 import { MessageBubble } from "./message-bubble";
 import { MessageComposer } from "./message-composer";
@@ -12,6 +13,7 @@ type Props = {
 
 export function TicketConversation({ userId, ticketId, canSend }: Props) {
   const query = useTicketMessages(userId, ticketId);
+  const { status } = useRealtime();
 
   if (!query.data) {
     return (
@@ -22,11 +24,10 @@ export function TicketConversation({ userId, ticketId, canSend }: Props) {
   }
 
   const messages = query.data.pages.flatMap((page) => page.data).reverse();
-
   return (
     <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">Conversation</h2>
-
+      <p className="text-xs text-muted">Realtime: {status}</p>
       {query.hasNextPage && (
         <button
           type="button"
