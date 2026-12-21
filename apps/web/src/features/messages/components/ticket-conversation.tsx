@@ -1,39 +1,60 @@
 "use client";
 
-import { useRealtime } from "@/providers/realtime-provider";
+import { RealtimeProvider, useRealtime } from "@/providers/realtime-provider";
 import { useTicketMessages } from "../hooks/use-ticket-messages";
 import { MessageBubble } from "./message-bubble";
 import { MessageComposer } from "./message-composer";
 import { useTicketRoom } from "../hooks/use-ticket-room";
+import { useTicketRealtime } from "../hooks/use-ticket-realtime";
+import { TicketMessage } from "../types";
 type Props = {
   userId: string;
   ticketId: string;
   canSend: boolean;
 };
-
-export function TicketConversation({ userId, ticketId, canSend }: Props) {
-  const query = useTicketMessages(userId, ticketId);
+export function TicketConversation(props: Props) {
+  return (
+    <RealtimeProvider key={`${props.userId}:${props.ticketId}`}>
+      <TicketConversationContent {...props} />
+    </RealtimeProvider>
+  );
+}
+function TicketConversationContent({ userId, ticketId, canSend }: Props) {
   const { status } = useRealtime();
+  useTicketRealtime(userId, ticketId);
 
-  const roomStatus = useTicketRoom(ticketId);
+  const roomStatus = useTicketRoom(userId, ticketId);
+  const realtimeReady = status === "connected" && roomStatus === "joined";
+
+  const query = useTicketMessages(userId, ticketId, realtimeReady);
 
   if (!query.data) {
     return (
-      <p className="text-sm">
+      <p className="text-sm" role={query.isError ? "alert" : "status"}>
         {query.isError ? query.error.message : "Loading messages..."}
       </p>
     );
   }
 
-  const messages = query.data.pages.flatMap((page) => page.data).reverse();
+  const uniqueMessages = new Map<string, TicketMessage>();
+
+  for (const page of query.data.pages) {
+    for (const message of page.data) {
+      if (!uniqueMessages.has(message.id)) {
+        uniqueMessages.set(message.id, message);
+      }
+    }
+  }
+
+  const messages = Array.from(uniqueMessages.values()).reverse();
   return (
     <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">Conversation</h2>
       <p className="text-xs text-muted">
-        Realtime: {status}
-        {" · "}
-        Room: {roomStatus}
-      </p>{" "}
+        {realtimeReady
+          ? "Live updates connected"
+          : "Live updates unavailable. Using periodic refresh."}
+      </p>
       {query.hasNextPage && (
         <button
           type="button"

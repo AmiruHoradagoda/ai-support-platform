@@ -7,10 +7,14 @@ import { messageKeys } from "../query-keys";
 
 export const MESSAGE_PAGE_SIZE = 20;
 
-export function useTicketMessages(userId: string, ticketId: string) {
+export function useTicketMessages(
+  userId: string,
+  ticketId: string,
+  realtimeReady: boolean,
+) {
   return useInfiniteQuery({
     queryKey: messageKeys.list(userId, ticketId, MESSAGE_PAGE_SIZE),
-
+    refetchInterval: realtimeReady ? false : 15_000,
     queryFn: ({ pageParam, signal }) =>
       listMessages(
         ticketId,

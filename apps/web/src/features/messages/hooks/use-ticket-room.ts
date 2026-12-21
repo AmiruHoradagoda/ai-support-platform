@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useRealtime } from "@/providers/realtime-provider";
+import { useQueryClient } from "@tanstack/react-query";
 
+import { messageKeys } from "../query-keys";
+import { ticketKeys } from "@/features/tickets/query-keys";
 type RoomStatus = "joining" | "joined" | "disconnected" | "error";
 
-export function useTicketRoom(ticketId: string) {
+export function useTicketRoom(userId: string, ticketId: string) {
   const { socket } = useRealtime();
-
+  const queryClient = useQueryClient();
   const [roomStatus, setRoomStatus] = useState<RoomStatus>("joining");
 
   useEffect(() => {
@@ -38,7 +41,13 @@ export function useTicketRoom(ticketId: string) {
           setRoomStatus("joined");
         });
     }
+    void queryClient.invalidateQueries({
+      queryKey: messageKeys.ticket(userId, ticketId),
+    });
 
+    void queryClient.invalidateQueries({
+      queryKey: ticketKeys.all(userId),
+    });
     function handleConnect() {
       setRoomStatus("joining");
       joinRoom();
@@ -66,7 +75,7 @@ export function useTicketRoom(ticketId: string) {
         socket.timeout(5000).emit("ticket.leave", { ticketId }, () => {});
       }
     };
-  }, [socket, ticketId]);
+  }, [socket, userId, ticketId, queryClient]);
 
   return roomStatus;
 }
