@@ -4,7 +4,7 @@ import { useRealtime } from "@/providers/realtime-provider";
 import { useTicketMessages } from "../hooks/use-ticket-messages";
 import { MessageBubble } from "./message-bubble";
 import { MessageComposer } from "./message-composer";
-
+import { useTicketRoom } from "../hooks/use-ticket-room";
 type Props = {
   userId: string;
   ticketId: string;
@@ -14,6 +14,8 @@ type Props = {
 export function TicketConversation({ userId, ticketId, canSend }: Props) {
   const query = useTicketMessages(userId, ticketId);
   const { status } = useRealtime();
+
+  const roomStatus = useTicketRoom(ticketId);
 
   if (!query.data) {
     return (
@@ -27,7 +29,11 @@ export function TicketConversation({ userId, ticketId, canSend }: Props) {
   return (
     <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">Conversation</h2>
-      <p className="text-xs text-muted">Realtime: {status}</p>
+      <p className="text-xs text-muted">
+        Realtime: {status}
+        {" · "}
+        Room: {roomStatus}
+      </p>{" "}
       {query.hasNextPage && (
         <button
           type="button"
@@ -38,17 +44,14 @@ export function TicketConversation({ userId, ticketId, canSend }: Props) {
           {query.isFetchingNextPage ? "Loading..." : "Load Older Messages"}
         </button>
       )}
-
       {query.isError && (
         <p role="alert" className="text-sm text-danger">
           {query.error.message}
         </p>
       )}
-
       {messages.length === 0 && (
         <p className="text-sm text-muted">No messages yet.</p>
       )}
-
       <div className="space-y-3">
         {messages.map((message) => (
           <MessageBubble
