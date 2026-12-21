@@ -42,7 +42,7 @@ export function TicketDetailsCard({ ticket }: { ticket: TicketDetails }) {
       <div className="border-t border-border pt-5">
         <h2 className="mb-3 font-semibold">Description</h2>
 
-        <p className="whitespace-pre-wrap break-words text-sm">
+        <p className="whitespace-pre-wrap wrap-break-word text-sm">
           {ticket.description}
         </p>
       </div>
