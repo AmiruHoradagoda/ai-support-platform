@@ -4,7 +4,7 @@ A full-stack customer support platform that helps small support teams manage tic
 
 The project is being developed as a portfolio MVP with a focus on backend engineering, reliable asynchronous processing, secure APIs, and practical AI integration.
 
-> **Status:** In development: backend authentication, staff management, tickets, activity history, messaging, realtime delivery, and Gemini-backed AI jobs with human review are implemented. Frontend support workflows and production deployment remain planned.
+> **Status:** In development: backend authentication, staff management, tickets, activity history, messaging, realtime delivery, and Gemini-backed AI jobs with human review are implemented. Frontend authentication, customer ticket management, and the agent ticket workspace are implemented. Frontend messaging, AI review screens, full admin workflows, and production deployment remain planned.
 
 ## Problem Statement
 
@@ -31,7 +31,10 @@ Small support teams often spend significant time manually reviewing, categorizin
 *   Ticket search, filtering, and pagination
 *   Ticket activity history
 *   Authenticated realtime message and ticket-status delivery
-*   Customer portal and staff dashboard
+*   Customer portal: ticket creation, filtering, pagination and details
+*   Agent workspace: ticket queue, assignment filtering, claiming, status/classification updates and activity history
+*   Frontend registration, login, logout and role-based dashboard navigation
+*   Admin dashboard shell; management screens remain planned
 
 ### AI Assistance
 
@@ -51,7 +54,7 @@ Small support teams often spend significant time manually reviewing, categorizin
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | Next.js, React, TypeScript, Tailwind CSS |
+| Frontend | Next.js, React, TypeScript, Tailwind CSS, TanStack Query, React Hook Form, Zod, Zustand |
 | Backend | Node.js, NestJS, TypeScript |
 | Database | PostgreSQL |
 | ORM | Prisma ORM 7 |
@@ -157,7 +160,10 @@ Create `apps/web/.env.local`:
 
 ```
 API_BASE_URL=http://localhost:3001
+NEXT_PUBLIC_API_URL=http://localhost:3001
 ```
+
+`API_BASE_URL` is used by the existing server-side API helper. `NEXT_PUBLIC_API_URL` is required by the browser API client and Better Auth client. Keep both pointed at the same backend; the public value is an API origin, never a secret. Restart the frontend after changing it.
 
 ### 4\. Apply Database Migrations
 
@@ -230,7 +236,7 @@ npm run lint --workspace=apps/web
 npm run build --workspace=apps/web
 ```
 
-The auth runtime and integrity tests require the isolated local PostgreSQL database. Run the validation commands after source changes before merging; test counts change as coverage grows. The manual realtime delivery test below also requires a running API and a valid session. These checks do not cover frontend authentication or production deployment.
+The auth runtime and integrity tests require the isolated local PostgreSQL database. Run the validation commands after source changes before merging; test counts change as coverage grows. The manual realtime delivery test below also requires a running API and a valid session. Backend tests do not verify browser authentication or dashboard interactions. Use the frontend checks and manual workflow below; production deployment remains outside this verification.
 
 ## Better Auth Configuration (Step 2.2B)
 
@@ -386,7 +392,64 @@ The e2e script runs both existing Jest HTTP tests and the database-backed auth c
 
 Authentication policy tests are in `apps/api/test/auth-config.test.cjs`. Mocked HTTP access-policy tests are in `app.e2e-spec.ts`. Real session/password/database tests are in `auth-runtime.test.cjs`, with setup and rollback helpers in `test/helpers/auth-runtime.cjs`. These use NestJS's existing `Test.createTestingModule()` utilities. No separate production testing module is needed.
 
-Frontend authentication, production deployment, OAuth, MFA, email-verification delivery and password-reset delivery remain outside the current implementation.
+Frontend email/password authentication is implemented. Production deployment, OAuth, MFA, email-verification delivery and password-reset delivery remain outside the current implementation.
+
+## Frontend Customer Portal and Agent Workspace
+
+The frontend runs at `http://localhost:3000` and calls the API at `http://localhost:3001`. Start both processes using the setup commands above. PostgreSQL and current migrations are required for normal ticket operations. Redis and the AI worker are needed to process AI jobs; they are separate from the ticket UI.
+
+### Available routes
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Entry point with authentication/role-based navigation |
+| `/register` | Public customer registration |
+| `/login` | Email/password login |
+| `/customer` | Own ticket list, search, filters, sorting and pagination |
+| `/customer/tickets/new` | Validated ticket creation form |
+| `/customer/tickets/:ticketId` | Customer ticket details |
+| `/agent` | Staff ticket queue with assignment filtering and claim actions |
+| `/agent/tickets/:ticketId` | Ticket details, claiming and assigned-agent management controls |
+| `/admin` | Protected administration placeholder; full admin UI is pending |
+
+Public registration creates a customer account. Agents must be provisioned by an admin through `POST /users/agents`, then sign in with their own credentials. The backend remains responsible for role, ownership and assignment checks; frontend role guards control navigation and presentation.
+
+The dashboard shell provides role-specific navigation, a collapsible sidebar and account actions. The shared browser API client sends session cookies with `credentials: "include"`, supplies the business CSRF header on writes, and converts failed responses into `ApiError`. TanStack Query manages current-user and ticket data, user-specific query keys and mutation invalidation. React Query devtools are included through the query provider.
+
+### Customer workflow
+
+1.  Register a customer, then log in; registration does not automatically create a signed-in session.
+2.  Open **My Tickets** and create a ticket using **New ticket**.
+3.  Filter by search, status, priority or category, choose sorting, and navigate between pages.
+4.  Open a ticket to view its details. The backend limits customers to their own tickets.
+
+### Agent workflow
+
+1.  Sign in with an active agent account and open **Ticket Queue**.
+2.  Filter by status, priority, category and assignment (`assigned` / `unassigned`), or search and sort the queue. Filters and pagination are reflected in the URL and sent to the backend.
+3.  Claim an available unassigned ticket from the queue or ticket details. If another request claims it first, the UI reports the conflict and refreshes the relevant data.
+4.  Open an assigned ticket to change its status or classification and inspect activity history. Tickets assigned to another agent are displayed with read-only access; management authorization is enforced by the API.
+
+Frontend conversation components, live message updates, AI suggestion review screens, and full administrator management screens remain future work. The existing backend endpoints and realtime contracts below describe those backend capabilities, not completed frontend screens.
+
+### Frontend verification
+
+From the repository root:
+
+```
+npm run lint --workspace=apps/web
+npm run build --workspace=apps/web
+```
+
+For a standalone TypeScript check, run from `apps/web`:
+
+```
+npx tsc --noEmit
+```
+
+Manually verify customer registration/login/logout, role-based redirects, ticket creation and details, filter persistence after refresh, pagination, agent claiming, status/classification changes, and error/loading/empty states. Use two agent sessions to check concurrent claiming. These manual workflows are not covered by the backend Jest unit suite.
+
+If browser requests fail, confirm `NEXT_PUBLIC_API_URL`, keep the frontend on the backend's configured `FRONTEND_URL`, and use `localhost` consistently for login and API requests. The session cookie is HttpOnly; browser code should send it through credentialed requests rather than reading or storing its value.
 
 ## Tickets, Messaging and Realtime Delivery
 
@@ -618,7 +681,7 @@ Paste only the complete signed cookie value at these prompts; the helper adds it
 | Phase | Deliverable | Status |
 | --- | --- | --- |
 | 1 | Application foundation and backend authentication | Implemented; merge checks required |
-| 2 | Core support workflow | Backend staff management, tickets, activity history, messaging and realtime delivery implemented; frontend pending |
+| 2 | Core support workflow | Backend implemented; customer portal and agent ticket workspace implemented; frontend conversations, AI review and full admin screens pending |
 | 3 | AI integration and background processing | Backend Gemini generation, queue processing, retries and human review implemented |
 | 4 | Testing, security, and engineering quality | Backend automated checks implemented; broader coverage and delivery checks ongoing |
 | 5 | Deployment and portfolio showcase | Planned |
