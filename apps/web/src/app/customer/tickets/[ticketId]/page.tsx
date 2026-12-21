@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { useTicketDetails } from "@/features/tickets/hooks/use-ticket-details";
 import { TicketDetailsCard } from "@/features/tickets/components/ticket-details-card";
+import { TicketConversation } from "@/features/messages/components/ticket-conversation";
 
 export default function TicketDetailsPage() {
   const { ticketId } = useParams<{
@@ -59,7 +60,19 @@ export default function TicketDetailsPage() {
           </Button>
         </div>
       ) : (
-        <TicketDetailsCard ticket={ticket} />
+        <>
+          <TicketDetailsCard ticket={ticket} />
+          {userId && (
+            <TicketConversation
+              key={ticket.id}
+              userId={userId}
+              ticketId={ticket.id}
+              canSend={
+                ticket.customerId === userId && ticket.status !== "CLOSED"
+              }
+            />
+          )}
+        </>
       )}
     </div>
   );

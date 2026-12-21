@@ -12,6 +12,7 @@ import { TicketDetailsCard } from "@/features/tickets/components/ticket-details-
 import { TicketStatusControl } from "@/features/tickets/components/ticket-status-control";
 import { TicketClassificationControl } from "@/features/tickets/components/ticket-classification-control";
 import { TicketActivityTimeline } from "@/features/tickets/components/ticket-activity-timeline";
+import { TicketConversation } from "@/features/messages/components/ticket-conversation";
 
 export default function AgentTicketDetailsPage() {
   const { ticketId } = useParams<{ ticketId: string }>();
@@ -62,7 +63,14 @@ export default function AgentTicketDetailsPage() {
       </Link>
 
       <TicketDetailsCard ticket={ticket} />
-
+      {userId && (
+        <TicketConversation
+          key={ticket.id}
+          userId={userId}
+          ticketId={ticket.id}
+          canSend={isAssignedToMe && ticket.status !== "CLOSED"}
+        />
+      )}
       <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
         <h2 className="text-lg font-semibold">Ticket Assignment</h2>
 
