@@ -1,3 +1,90 @@
+"use client";
+
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+
+import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
+
+import { useAgents } from "@/features/staff/hooks/use-agents";
+import { AgentTable } from "@/features/staff/components/agent-table";
+import { AgentFilters } from "@/features/staff/components/agent-filters";
+
+import type { AgentListParams } from "@/features/staff/types";
+
 export default function AdminPage() {
-  return <h1 className="p-6 text-2xl">Administration</h1>;
+  const { data: user } = useCurrentUser();
+
+  const userId = user?.role === "ADMIN" ? user.id : undefined;
+
+  const [params, setParams] = useState<AgentListParams>({
+    page: 1,
+    limit: 10,
+  });
+
+  const query = useAgents(userId, params);
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-semibold">Support Agents</h1>
+
+      <AgentFilters params={params} onApply={setParams} />
+
+      {query.isPending ? (
+        <p>Loading agents...</p>
+      ) : query.isError ? (
+        <div className="space-y-3">
+          <p className="text-danger">{query.error.message}</p>
+
+          <Button variant="secondary" onClick={() => void query.refetch()}>
+            Try Again
+          </Button>
+        </div>
+      ) : (
+        <>
+          <p className="text-sm text-muted">
+            Total agents: {query.data.meta.total}
+          </p>
+
+          {query.data.data.length === 0 ? (
+            <p>No agents found.</p>
+          ) : (
+            <AgentTable agents={query.data.data} />
+          )}
+
+          <div className="flex items-center justify-between">
+            <Button
+              variant="secondary"
+              disabled={params.page <= 1}
+              onClick={() =>
+                setParams((previous) => ({
+                  ...previous,
+                  page: previous.page - 1,
+                }))
+              }
+            >
+              Previous
+            </Button>
+
+            <p className="text-sm text-muted">
+              Page {params.page} of {Math.max(1, query.data.meta.totalPages)}
+            </p>
+
+            <Button
+              variant="secondary"
+              disabled={params.page >= query.data.meta.totalPages}
+              onClick={() =>
+                setParams((previous) => ({
+                  ...previous,
+                  page: previous.page + 1,
+                }))
+              }
+            >
+              Next
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
+  );
 }
