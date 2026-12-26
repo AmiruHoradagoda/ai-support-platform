@@ -76,12 +76,12 @@ export default function AgentTicketDetailsPage() {
       )}
       <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
         <h2 className="text-lg font-semibold">Ticket Assignment</h2>
-
         {isAssignedToMe && userId && (
           <AiJobsPanel
-            key={`ai-jobs-${ticket.id}`}
+            key={ticket.id}
             userId={userId}
             ticketId={ticket.id}
+            canManage={ticket.status !== "CLOSED"}
           />
         )}
         {isAssignedToMe && userId && (
