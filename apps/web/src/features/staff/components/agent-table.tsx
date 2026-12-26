@@ -1,11 +1,13 @@
 import { Badge } from "@/components/ui/badge";
 import type { Agent } from "../types";
+import { DisableAgentAction } from "./disable-agent-action";
 
 type Props = {
   agents: Agent[];
+  userId: string;
 };
 
-export function AgentTable({ agents }: Props) {
+export function AgentTable({ agents, userId }: Props) {
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-surface">
       <table className="w-full text-left text-sm">
@@ -15,6 +17,7 @@ export function AgentTable({ agents }: Props) {
             <th className="p-4">Email</th>
             <th className="p-4">Status</th>
             <th className="p-4">Created At</th>
+            <th className="p-4">Actions</th>
           </tr>
         </thead>
 
@@ -33,6 +36,11 @@ export function AgentTable({ agents }: Props) {
 
               <td className="p-4">
                 {new Date(agent.createdAt).toLocaleDateString()}
+              </td>
+              <td className="p-4">
+                {agent.active && (
+                  <DisableAgentAction userId={userId} agentId={agent.id} />
+                )}
               </td>
             </tr>
           ))}

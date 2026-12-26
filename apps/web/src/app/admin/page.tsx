@@ -11,6 +11,7 @@ import { AgentTable } from "@/features/staff/components/agent-table";
 import { AgentFilters } from "@/features/staff/components/agent-filters";
 
 import type { AgentListParams } from "@/features/staff/types";
+import { CreateAgentForm } from "@/features/staff/components/create-agent-form";
 
 export default function AdminPage() {
   const { data: user } = useCurrentUser();
@@ -29,7 +30,7 @@ export default function AdminPage() {
       <h1 className="text-2xl font-semibold">Support Agents</h1>
 
       <AgentFilters params={params} onApply={setParams} />
-
+      {userId && <CreateAgentForm userId={userId} />}
       {query.isPending ? (
         <p>Loading agents...</p>
       ) : query.isError ? (
@@ -49,7 +50,12 @@ export default function AdminPage() {
           {query.data.data.length === 0 ? (
             <p>No agents found.</p>
           ) : (
-            <AgentTable agents={query.data.data} />
+            userId && (
+              <AgentTable
+                agents={query.data.data}
+                userId={userId}
+              />
+            )
           )}
 
           <div className="flex items-center justify-between">
