@@ -1,11 +1,12 @@
 "use client";
 
+import { LoadingState, ErrorState } from "@/components/ui/feedback";
+
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { getRoleHome } from "@/features/auth/utils/role-home";
-import { Button } from "@/components/ui/button";
 
 export default function HomePage() {
   const router = useRouter();
@@ -29,12 +30,17 @@ export default function HomePage() {
   if (isError) {
     return (
       <main className="space-y-4 p-6">
-        <p>Unable to verify your session.</p>
-
-        <Button onClick={() => refetch()}>Try again</Button>
+        <ErrorState
+          message="Unable to verify your session."
+          onRetry={() => void refetch()}
+        />
       </main>
     );
   }
 
-  return <main className="p-6">Checking session...</main>;
+  return (
+    <main className="p-6">
+      <LoadingState message="Checking session..." />
+    </main>
+  );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState, ErrorState } from "@/components/ui/feedback";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
@@ -30,11 +32,16 @@ export default function AdminTicketDetailsPage() {
   const query = useTicketDetails(userId, ticketId);
 
   if (!userId || query.isPending) {
-    return <p>Loading ticket...</p>;
+    return <LoadingState message="Loading ticket..." />;
   }
 
-  if (query.isError) {
-    return <p className="text-danger">{query.error.message}</p>;
+  if (query.isError && !query.data) {
+    return (
+      <ErrorState
+        message={query.error.message}
+        onRetry={() => void query.refetch()}
+      />
+    );
   }
 
   const ticket = query.data;
@@ -47,6 +54,12 @@ export default function AdminTicketDetailsPage() {
         Back to All Tickets
       </Link>
 
+      {query.isError && (
+        <ErrorState
+          message={query.error.message}
+          onRetry={() => void query.refetch()}
+        />
+      )}
       <TicketDetailsCard ticket={ticket} />
 
       <TicketAssignmentControl

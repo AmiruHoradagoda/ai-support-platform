@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState, ErrorState, EmptyState } from "@/components/ui/feedback";
+
 import { useAiSuggestions } from "../hooks/use-ai-suggestions";
 import { TriageSuggestionCard } from "./triage-suggestion-card";
 
@@ -10,30 +12,41 @@ type Props = {
 };
 
 export function AiTriagePanel({ userId, ticketId, canReview }: Props) {
-  const { data, isPending, isError, error } = useAiSuggestions(
+  const { data, isPending, isError, error, refetch } = useAiSuggestions(
     userId,
     ticketId,
     "TRIAGE",
   );
 
   if (isPending) {
-    return <p>Loading triage suggestions...</p>;
+    return <LoadingState message="Loading triage suggestions..." />;
   }
 
-  if (isError) {
-    return <p className="text-danger">{error.message}</p>;
+  if (isError && !data) {
+    return (
+      <ErrorState message={error.message} onRetry={() => void refetch()} />
+    );
   }
 
   if (data.data.length === 0) {
     return (
-      <p className="rounded-md border border-border p-4 text-sm text-muted">
-        No AI triage suggestion available yet.
-      </p>
+      <>
+        {isError && (
+          <ErrorState message={error.message} onRetry={() => void refetch()} />
+        )}
+        <EmptyState
+          title="No AI triage suggestion available yet"
+          description="Suggestions will appear after a triage job completes."
+        />
+      </>
     );
   }
 
   return (
     <section className="space-y-4">
+      {isError && (
+        <ErrorState message={error.message} onRetry={() => void refetch()} />
+      )}
       {data.data.map((suggestion) => (
         <TriageSuggestionCard
           key={suggestion.id}

@@ -1,13 +1,13 @@
 "use client";
 
+import { LoadingState, ErrorState } from "@/components/ui/feedback";
+
 import { Fragment, useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import { useCurrentUser } from "../hooks/use-current-user";
 import { getRoleHome } from "../utils/role-home";
 import type { Role } from "../types";
-
-import { Button } from "@/components/ui/button";
 
 type RoleGuardProps = {
   children: ReactNode;
@@ -44,21 +44,22 @@ export function RoleGuard({ children, allowedRoles }: RoleGuardProps) {
   }, [destination, router]);
 
   if (checking) {
-    return <p className="p-6">Checking session...</p>;
+    return <LoadingState message="Checking session..." />;
   }
 
   if (isError) {
     return (
       <div className="space-y-4 p-6">
-        <p>Unable to verify your session.</p>
-
-        <Button onClick={() => refetch()}>Try again</Button>
+        <ErrorState
+          message="Unable to verify your session."
+          onRetry={() => void refetch()}
+        />
       </div>
     );
   }
 
   if (destination || !user || !user.active) {
-    return <p className="p-6">Redirecting...</p>;
+    return <LoadingState message="Redirecting..." />;
   }
 
   return <Fragment key={user.id}>{children}</Fragment>;

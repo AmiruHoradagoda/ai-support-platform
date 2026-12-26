@@ -1,10 +1,11 @@
 "use client";
 
+import { LoadingState, ErrorState } from "@/components/ui/feedback";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
 import { ApiError } from "@/lib/api/api-error";
-import { Button } from "@/components/ui/button";
 
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { useTicketDetails } from "@/features/tickets/hooks/use-ticket-details";
@@ -29,7 +30,6 @@ export default function TicketDetailsPage() {
     isError,
     error,
     refetch,
-    isFetching,
   } = useTicketDetails(userId, ticketId);
 
   return (
@@ -38,27 +38,23 @@ export default function TicketDetailsPage() {
         Back to tickets
       </Link>
 
+      {ticket && isError && (
+        <ErrorState
+          message="Unable to refresh ticket."
+          onRetry={() => void refetch()}
+        />
+      )}
       {!userId || isPending ? (
-        <p className="text-muted">Loading ticket...</p>
-      ) : isError ? (
-        <div
-          className="space-y-4 rounded-xl
-          border border-border bg-surface p-6"
-        >
-          <p role="alert" className="text-danger">
-            {error instanceof ApiError && error.status === 404
+        <LoadingState message="Loading ticket..." />
+      ) : isError && !ticket ? (
+        <ErrorState
+          message={
+            error instanceof ApiError && error.status === 404
               ? "Ticket not found."
-              : "Unable to load ticket."}
-          </p>
-
-          <Button
-            variant="secondary"
-            onClick={() => refetch()}
-            isLoading={isFetching}
-          >
-            Try again
-          </Button>
-        </div>
+              : "Unable to load ticket."
+          }
+          onRetry={() => void refetch()}
+        />
       ) : (
         <>
           <TicketDetailsCard ticket={ticket} />

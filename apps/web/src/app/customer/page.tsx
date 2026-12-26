@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState, ErrorState, EmptyState } from "@/components/ui/feedback";
+
 import Link from "next/link";
 
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
@@ -11,7 +13,7 @@ import { TicketFilters } from "@/features/tickets/components/ticket-filters";
 import { Suspense } from "react";
 export default function CustomerPage() {
   return (
-    <Suspense fallback={<p>Loading tickets...</p>}>
+    <Suspense fallback={<LoadingState message="Loading tickets..." />}>
       <CustomerTicketsContent />
     </Suspense>
   );
@@ -46,33 +48,18 @@ function CustomerTicketsContent() {
         params={params}
         onApply={applyFilters}
       />
+      {data && isError && (
+        <ErrorState message={error.message} onRetry={() => void refetch()} />
+      )}
       {!userId || isPending ? (
-        <p className="text-muted">Loading tickets...</p>
-      ) : isError ? (
-        <div className="space-y-3">
-          <p role="alert" className="text-danger">
-            {error.message}
-          </p>
-
-          <Button
-            variant="secondary"
-            onClick={() => refetch()}
-            isLoading={isFetching}
-          >
-            Try again
-          </Button>
-        </div>
+        <LoadingState message="Loading tickets..." />
+      ) : isError && !data ? (
+        <ErrorState message={error.message} onRetry={() => void refetch()} />
       ) : data.data.length === 0 ? (
-        <div
-          className="rounded-xl border border-border
-          bg-surface p-12 text-center"
-        >
-          <p className="font-medium">No tickets yet</p>
-
-          <p className="mt-2 text-sm text-muted">
-            Create a ticket when you need support.
-          </p>
-        </div>
+        <EmptyState
+          title="No tickets found"
+          description="Create a support ticket or adjust your filters."
+        />
       ) : (
         <>
           <TicketTable tickets={data.data} />
@@ -82,7 +69,7 @@ function CustomerTicketsContent() {
           </p>
         </>
       )}
-      {userId && data && !isError && (
+      {userId && data && (
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-muted">
             Page {data.meta.page} of {Math.max(1, data.meta.totalPages)}

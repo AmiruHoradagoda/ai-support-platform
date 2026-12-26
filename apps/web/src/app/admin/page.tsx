@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState, ErrorState, EmptyState } from "@/components/ui/feedback";
+
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -31,16 +33,19 @@ export default function AdminPage() {
 
       <AgentFilters params={params} onApply={setParams} />
       {userId && <CreateAgentForm userId={userId} />}
+      {query.data && query.isError && (
+        <ErrorState
+          message={query.error.message}
+          onRetry={() => void query.refetch()}
+        />
+      )}
       {query.isPending ? (
-        <p>Loading agents...</p>
-      ) : query.isError ? (
-        <div className="space-y-3">
-          <p className="text-danger">{query.error.message}</p>
-
-          <Button variant="secondary" onClick={() => void query.refetch()}>
-            Try Again
-          </Button>
-        </div>
+        <LoadingState message="Loading agents..." />
+      ) : query.isError && !query.data ? (
+        <ErrorState
+          message={query.error.message}
+          onRetry={() => void query.refetch()}
+        />
       ) : (
         <>
           <p className="text-sm text-muted">
@@ -48,14 +53,12 @@ export default function AdminPage() {
           </p>
 
           {query.data.data.length === 0 ? (
-            <p>No agents found.</p>
+            <EmptyState
+              title="No agents found"
+              description="Try adjusting your search or filters."
+            />
           ) : (
-            userId && (
-              <AgentTable
-                agents={query.data.data}
-                userId={userId}
-              />
-            )
+            userId && <AgentTable agents={query.data.data} userId={userId} />
           )}
 
           <div className="flex items-center justify-between">

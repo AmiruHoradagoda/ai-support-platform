@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState, ErrorState, EmptyState } from "@/components/ui/feedback";
+
 import { useAiJobs } from "../hooks/use-ai-jobs";
 import { AiJobStatusBadge } from "./ai-job-status-badge";
 import { RetryAiJobAction } from "./retry-ai-job-action";
@@ -11,14 +13,19 @@ type Props = {
 };
 
 export function AiJobsPanel({ userId, ticketId, canManage }: Props) {
-  const { data, isPending, isError, error } = useAiJobs(userId, ticketId);
+  const { data, isPending, isError, error, refetch } = useAiJobs(
+    userId,
+    ticketId,
+  );
 
   if (isPending) {
-    return <p>Loading AI jobs...</p>;
+    return <LoadingState message="Loading AI jobs..." />;
   }
 
-  if (isError) {
-    return <p className="text-danger">{error.message}</p>;
+  if (isError && !data) {
+    return (
+      <ErrorState message={error.message} onRetry={() => void refetch()} />
+    );
   }
   const hasActiveReplyDraftJob = data.data.some(
     (job) =>
@@ -27,10 +34,16 @@ export function AiJobsPanel({ userId, ticketId, canManage }: Props) {
   );
   return (
     <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
+      {isError && (
+        <ErrorState message={error.message} onRetry={() => void refetch()} />
+      )}
       <h2 className="text-lg font-semibold">Recent AI Jobs</h2>
 
       {data.data.length === 0 && (
-        <p className="text-sm text-muted">No AI jobs found.</p>
+        <EmptyState
+          title="No AI jobs found"
+          description="AI jobs will appear here once requested."
+        />
       )}
 
       {data.data.map((job) => (

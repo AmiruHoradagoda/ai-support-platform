@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState, ErrorState, EmptyState } from "@/components/ui/feedback";
+
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { useTicketQueue } from "@/features/tickets/hooks/use-ticket-queue";
 import { TicketQueueTable } from "@/features/tickets/components/ticket-queue-table";
@@ -13,7 +15,7 @@ import { useClaimTicket } from "@/features/tickets/hooks/use-claim-ticket";
 import { ApiError } from "@/lib/api/api-error";
 export default function AgentPage() {
   return (
-    <Suspense fallback={<p>Loading ticket queue...</p>}>
+    <Suspense fallback={<LoadingState message="Loading ticket queue..." />}>
       <AgentQueueContent />
     </Suspense>
   );
@@ -63,23 +65,18 @@ function AgentQueueContent() {
         )}
       </div>
 
+      {data && isError && (
+        <ErrorState message={error.message} onRetry={() => void refetch()} />
+      )}
       {isPending ? (
-        <p>Loading tickets...</p>
-      ) : isError ? (
-        <div className="space-y-3">
-          <p className="text-danger">{error.message}</p>
-
-          <button
-            onClick={() => void refetch()}
-            className="text-primary hover:underline"
-          >
-            Try again
-          </button>
-        </div>
+        <LoadingState message="Loading tickets..." />
+      ) : isError && !data ? (
+        <ErrorState message={error.message} onRetry={() => void refetch()} />
       ) : data.data.length === 0 ? (
-        <div className="rounded-lg border border-border p-8 text-center">
-          No tickets found.
-        </div>
+        <EmptyState
+          title="No tickets found"
+          description="Try adjusting your search or filters."
+        />
       ) : (
         <>
           <p className="text-sm text-muted">Total tickets: {data.meta.total}</p>

@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState, ErrorState, EmptyState } from "@/components/ui/feedback";
+
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -64,7 +66,10 @@ export function AiReplyDraftPanel({ userId, ticketId, canManage }: Props) {
       )}
 
       {jobsQuery.isError && (
-        <p className="text-sm text-danger">Unable to check AI job status.</p>
+        <ErrorState
+          message="Unable to check AI job status."
+          onRetry={() => void jobsQuery.refetch()}
+        />
       )}
 
       {requestMutation.isError && (
@@ -73,14 +78,22 @@ export function AiReplyDraftPanel({ userId, ticketId, canManage }: Props) {
         </p>
       )}
 
-      {suggestionsQuery.isPending && <p>Loading reply drafts...</p>}
+      {suggestionsQuery.isPending && (
+        <LoadingState message="Loading reply drafts..." />
+      )}
 
       {suggestionsQuery.isError && (
-        <p className="text-sm text-danger">{suggestionsQuery.error.message}</p>
+        <ErrorState
+          message={suggestionsQuery.error.message}
+          onRetry={() => void suggestionsQuery.refetch()}
+        />
       )}
 
       {suggestionsQuery.data?.data.length === 0 && (
-        <p className="text-sm text-muted">No reply drafts available yet.</p>
+        <EmptyState
+          title="No reply drafts available yet"
+          description="Generate a reply draft to see suggestions here."
+        />
       )}
 
       {suggestionsQuery.data?.data.map((suggestion) => (

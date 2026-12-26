@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState, ErrorState, EmptyState } from "@/components/ui/feedback";
+
 import { RealtimeProvider, useRealtime } from "@/providers/realtime-provider";
 import { useTicketMessages } from "../hooks/use-ticket-messages";
 import { MessageBubble } from "./message-bubble";
@@ -29,10 +31,13 @@ function TicketConversationContent({ userId, ticketId, canSend }: Props) {
   const query = useTicketMessages(userId, ticketId, realtimeReady);
 
   if (!query.data) {
-    return (
-      <p className="text-sm" role={query.isError ? "alert" : "status"}>
-        {query.isError ? query.error.message : "Loading messages..."}
-      </p>
+    return query.isError ? (
+      <ErrorState
+        message={query.error.message}
+        onRetry={() => void query.refetch()}
+      />
+    ) : (
+      <LoadingState message="Loading messages..." />
     );
   }
 
@@ -66,12 +71,16 @@ function TicketConversationContent({ userId, ticketId, canSend }: Props) {
         </button>
       )}
       {query.isError && (
-        <p role="alert" className="text-sm text-danger">
-          {query.error.message}
-        </p>
+        <ErrorState
+          message={query.error.message}
+          onRetry={() => void query.refetch()}
+        />
       )}
       {messages.length === 0 && (
-        <p className="text-sm text-muted">No messages yet.</p>
+        <EmptyState
+          title="No messages yet"
+          description="Messages in this conversation will appear here."
+        />
       )}
       <div className="space-y-3">
         {messages.map((message) => (

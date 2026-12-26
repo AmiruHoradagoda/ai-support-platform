@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState, ErrorState } from "@/components/ui/feedback";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
@@ -29,10 +31,10 @@ export default function AgentTicketDetailsPage() {
   const claimMutation = useClaimTicket(userId);
 
   if (ticketQuery.isPending) {
-    return <p>Loading ticket...</p>;
+    return <LoadingState message="Loading ticket..." />;
   }
 
-  if (ticketQuery.isError) {
+  if (ticketQuery.isError && !ticketQuery.data) {
     const error = ticketQuery.error;
 
     return (
@@ -41,11 +43,14 @@ export default function AgentTicketDetailsPage() {
           Back to Ticket Queue
         </Link>
 
-        <p className="text-danger">
-          {error instanceof ApiError && error.status === 404
-            ? "Ticket not found."
-            : error.message}
-        </p>
+        <ErrorState
+          message={
+            error instanceof ApiError && error.status === 404
+              ? "Ticket not found."
+              : error.message
+          }
+          onRetry={() => void ticketQuery.refetch()}
+        />
       </div>
     );
   }
@@ -65,6 +70,12 @@ export default function AgentTicketDetailsPage() {
         Back to Ticket Queue
       </Link>
 
+      {ticketQuery.isError && (
+        <ErrorState
+          message={ticketQuery.error.message}
+          onRetry={() => void ticketQuery.refetch()}
+        />
+      )}
       <TicketDetailsCard ticket={ticket} />
       {userId && (
         <TicketConversation

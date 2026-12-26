@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState, ErrorState, EmptyState } from "@/components/ui/feedback";
+
 import { Suspense } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -16,7 +18,7 @@ import { TicketQueueTable } from "@/features/tickets/components/ticket-queue-tab
 
 export default function AdminTicketsPage() {
   return (
-    <Suspense fallback={<p>Loading tickets...</p>}>
+    <Suspense fallback={<LoadingState message="Loading tickets..." />}>
       <AdminTicketQueueContent />
     </Suspense>
   );
@@ -41,16 +43,19 @@ function AdminTicketQueueContent() {
         showAssignment
       />
 
+      {query.data && query.isError && (
+        <ErrorState
+          message={query.error.message}
+          onRetry={() => void query.refetch()}
+        />
+      )}
       {query.isPending ? (
-        <p>Loading tickets...</p>
-      ) : query.isError ? (
-        <div className="space-y-3">
-          <p className="text-danger">{query.error.message}</p>
-
-          <Button variant="secondary" onClick={() => void query.refetch()}>
-            Try Again
-          </Button>
-        </div>
+        <LoadingState message="Loading tickets..." />
+      ) : query.isError && !query.data ? (
+        <ErrorState
+          message={query.error.message}
+          onRetry={() => void query.refetch()}
+        />
       ) : (
         <>
           <p className="text-sm text-muted">
@@ -58,7 +63,10 @@ function AdminTicketQueueContent() {
           </p>
 
           {query.data.data.length === 0 ? (
-            <p>No tickets found.</p>
+            <EmptyState
+              title="No tickets found"
+              description="Try adjusting your search or filters."
+            />
           ) : (
             <TicketQueueTable tickets={query.data.data} workspace="admin" />
           )}
