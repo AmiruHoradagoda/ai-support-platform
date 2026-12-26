@@ -14,6 +14,7 @@ import { TicketClassificationControl } from "@/features/tickets/components/ticke
 import { TicketActivityTimeline } from "@/features/tickets/components/ticket-activity-timeline";
 import { TicketConversation } from "@/features/messages/components/ticket-conversation";
 import { AiJobsPanel } from "@/features/ai/components/ai-jobs-panel";
+import { AiTriagePanel } from "@/features/ai/components/ai-triage-panel";
 
 export default function AgentTicketDetailsPage() {
   const { ticketId } = useParams<{ ticketId: string }>();
@@ -76,9 +77,19 @@ export default function AgentTicketDetailsPage() {
         <h2 className="text-lg font-semibold">Ticket Assignment</h2>
 
         {isAssignedToMe && userId && (
-          <AiJobsPanel key={ticket.id} userId={userId} ticketId={ticket.id} />
+          <AiJobsPanel
+            key={`ai-jobs-${ticket.id}`}
+            userId={userId}
+            ticketId={ticket.id}
+          />
         )}
-
+        {isAssignedToMe && userId && (
+          <AiTriagePanel
+            key={`ai-triage-${ticket.id}`}
+            userId={userId}
+            ticketId={ticket.id}
+          />
+        )}
         {canClaim && (
           <button
             type="button"
@@ -102,11 +113,6 @@ export default function AgentTicketDetailsPage() {
           <h2 className="text-lg font-semibold">Ticket Management</h2>
 
           <TicketStatusControl
-            key={ticket.id}
-            ticket={ticket}
-            userId={userId}
-          />
-          <TicketStatusControl
             key={`status-${ticket.id}`}
             ticket={ticket}
             userId={userId}
@@ -121,7 +127,7 @@ export default function AgentTicketDetailsPage() {
           />
           {userId && (
             <TicketActivityTimeline
-              key={ticket.id}
+              key={`activity-${ticket.id}`}
               userId={userId}
               ticketId={ticket.id}
             />

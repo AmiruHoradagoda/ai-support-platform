@@ -42,7 +42,7 @@ export function useAiJobs(userId: string, ticketId: string) {
       .filter((job) => job.status === "SUCCEEDED")
       .map((job) => `${job.id}:${job.execution}`)
       .join("|") ?? "";
-
+  // after AI job complete invalidate the cache
   useEffect(() => {
     if (!completedJobs) return;
 
