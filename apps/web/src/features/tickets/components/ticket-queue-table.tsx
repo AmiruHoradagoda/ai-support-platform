@@ -26,7 +26,7 @@ export function TicketQueueTable({
             <th className="p-4">Priority</th>
             <th className="p-4">Category</th>
             <th className="p-4">Assigned Agent</th>
-            {onClaim && <th className="p-4">Actions</th>}{" "}
+            {onClaim && <th className="p-4">Actions</th>}
           </tr>
         </thead>
 

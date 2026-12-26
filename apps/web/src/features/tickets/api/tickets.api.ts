@@ -103,3 +103,13 @@ export function listTicketActivities(
     { signal },
   );
 }
+
+export function assignTicket(ticketId: string, agentId: string) {
+  return apiFetch<{
+    id: string;
+    assignedAgentId: string;
+  }>(`/tickets/${encodeURIComponent(ticketId)}/assign`, {
+    method: "PATCH",
+    body: { agentId },
+  });
+}
