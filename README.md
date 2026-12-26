@@ -4,7 +4,7 @@ A full-stack customer support platform that helps small support teams manage tic
 
 The project is being developed as a portfolio MVP with a focus on backend engineering, reliable asynchronous processing, secure APIs, and practical AI integration.
 
-> **Status:** In development: backend authentication, staff management, tickets, activity history, messaging, realtime delivery, and Gemini-backed AI jobs with human review are implemented. Frontend authentication, customer ticket management, and the agent ticket workspace are implemented. Frontend messaging, AI review screens, full admin workflows, and production deployment remain planned.
+> **Status:** In development: backend authentication, staff management, tickets, activity history, messaging, realtime delivery, and Gemini-backed AI jobs with human review are implemented. Frontend authentication, customer ticket management, the agent ticket workspace, and realtime ticket conversations are implemented. Frontend AI Assistant review screens, full admin workflows, and production deployment remain planned.
 
 ## Problem Statement
 
@@ -27,10 +27,10 @@ Small support teams often spend significant time manually reviewing, categorizin
 *   Backend role-based access control (Customer, Agent, Admin)
 *   Staff account management
 *   Ticket creation, assignment, and status management
-*   Two-way ticket conversations
+*   Two-way ticket conversations with customer/agent message history and sending
 *   Ticket search, filtering, and pagination
 *   Ticket activity history
-*   Authenticated realtime message and ticket-status delivery
+*   Authenticated realtime message and ticket-status delivery with frontend room subscriptions and polling fallback
 *   Customer portal: ticket creation, filtering, pagination and details
 *   Agent workspace: ticket queue, assignment filtering, claiming, status/classification updates and activity history
 *   Frontend registration, login, logout and role-based dashboard navigation
@@ -407,21 +407,21 @@ The frontend runs at `http://localhost:3000` and calls the API at `http://localh
 | `/login` | Email/password login |
 | `/customer` | Own ticket list, search, filters, sorting and pagination |
 | `/customer/tickets/new` | Validated ticket creation form |
-| `/customer/tickets/:ticketId` | Customer ticket details |
+| `/customer/tickets/:ticketId` | Customer ticket details and conversation |
 | `/agent` | Staff ticket queue with assignment filtering and claim actions |
-| `/agent/tickets/:ticketId` | Ticket details, claiming and assigned-agent management controls |
+| `/agent/tickets/:ticketId` | Ticket details, conversation, claiming and assigned-agent management controls |
 | `/admin` | Protected administration placeholder; full admin UI is pending |
 
 Public registration creates a customer account. Agents must be provisioned by an admin through `POST /users/agents`, then sign in with their own credentials. The backend remains responsible for role, ownership and assignment checks; frontend role guards control navigation and presentation.
 
-The dashboard shell provides role-specific navigation, a collapsible sidebar and account actions. The shared browser API client sends session cookies with `credentials: "include"`, supplies the business CSRF header on writes, and converts failed responses into `ApiError`. TanStack Query manages current-user and ticket data, user-specific query keys and mutation invalidation. React Query devtools are included through the query provider.
+The dashboard shell provides role-specific navigation, a collapsible sidebar and account actions. The shared browser API client sends session cookies with `credentials: "include"`, supplies the business CSRF header on writes, and converts failed responses into `ApiError`. TanStack Query manages current-user, ticket and paginated message data, user-specific query keys and mutation invalidation. React Query devtools are included through the query provider.
 
 ### Customer workflow
 
 1.  Register a customer, then log in; registration does not automatically create a signed-in session.
 2.  Open **My Tickets** and create a ticket using **New ticket**.
 3.  Filter by search, status, priority or category, choose sorting, and navigate between pages.
-4.  Open a ticket to view its details. The backend limits customers to their own tickets.
+4.  Open a ticket to view its details and conversation, load older messages, and send a message while the ticket is not closed. The backend limits customers to their own tickets.
 
 ### Agent workflow
 
@@ -430,7 +430,32 @@ The dashboard shell provides role-specific navigation, a collapsible sidebar and
 3.  Claim an available unassigned ticket from the queue or ticket details. If another request claims it first, the UI reports the conflict and refreshes the relevant data.
 4.  Open an assigned ticket to change its status or classification and inspect activity history. Tickets assigned to another agent are displayed with read-only access; management authorization is enforced by the API.
 
-Frontend conversation components, live message updates, AI suggestion review screens, and full administrator management screens remain future work. The existing backend endpoints and realtime contracts below describe those backend capabilities, not completed frontend screens.
+Frontend AI Assistant review screens and full administrator management screens remain future work. AI generation and review endpoints below are implemented on the backend; their frontend screens are not yet available.
+
+### Realtime conversation workflow
+
+Customer and agent ticket detail pages include a shared conversation component with message bubbles, author information, paginated history and a composer. Customers can send to their own non-closed tickets. Agents can send only when the ticket is assigned to them and is not closed; other accessible conversations are read-only. Backend ownership and assignment checks remain authoritative.
+
+*   Messages load through REST in pages of 20. **Load Older Messages** fetches another cursor page; the conversation displays messages oldest first and removes duplicate IDs across loaded pages.
+*   The composer trims the message, rejects empty text, limits input to 5,000 characters, and disables submission while sending. It clears the draft after success and displays request errors. Sending is not automatically retried.
+*   The credentialed Socket.IO client connects to the API's `/support` namespace. The conversation joins its ticket room, checks the join acknowledgement, rejoins after reconnecting, and leaves the room during cleanup.
+*   `message.created` invalidates message history and activity queries. `ticket.status.changed` invalidates the current user's ticket queries. The UI refreshes saved server data rather than treating socket payloads as permanent message history.
+*   **Live updates connected** means both the socket and ticket-room subscription are ready. Otherwise, the conversation reports periodic refresh and polls message history every 15 seconds. Polling stops when live delivery is ready.
+
+Use the existing `NEXT_PUBLIC_API_URL=http://localhost:3001` frontend setting and `FRONTEND_URL=http://localhost:3000` backend setting. The gateway currently accepts the explicit localhost frontend origin. Ordinary messaging and realtime delivery need the API and PostgreSQL; Redis is used by AI jobs, not by the current Socket.IO delivery path.
+
+### Manual messaging verification
+
+Start the API and frontend in separate terminals. Use separate browser profiles or a normal/private browser pair so the customer and agent retain different sessions.
+
+1.  Sign in as the ticket owner in one browser and its assigned agent in the other. Open the same ticket in both.
+2.  Wait for **Live updates connected**, then send a message from each side. Confirm each saved message appears on both sides without reloading and that sending does not create duplicate bubbles.
+3.  With more than 20 messages, load older history and confirm the order and absence of duplicate messages.
+4.  Temporarily block the socket connection while leaving HTTP available. Confirm the fallback indicator appears and new saved messages arrive through periodic refresh. Unblock it and confirm the room reconnects.
+5.  Close the ticket and confirm the composer becomes read-only after ticket data refreshes. Check that an agent assigned elsewhere cannot send to the conversation.
+6.  Navigate between tickets and sign out; verify the next session only sees conversations permitted by its own backend access checks.
+
+The HTTP/Socket.IO delivery integration test below remains a separate backend check. It does not replace these browser checks or verify every reconnect/pagination interaction.
 
 ### Frontend verification
 
@@ -681,7 +706,7 @@ Paste only the complete signed cookie value at these prompts; the helper adds it
 | Phase | Deliverable | Status |
 | --- | --- | --- |
 | 1 | Application foundation and backend authentication | Implemented; merge checks required |
-| 2 | Core support workflow | Backend implemented; customer portal and agent ticket workspace implemented; frontend conversations, AI review and full admin screens pending |
+| 2 | Core support workflow | Backend implemented; customer portal and agent ticket workspace implemented; frontend realtime conversations implemented; AI review and full admin screens pending |
 | 3 | AI integration and background processing | Backend Gemini generation, queue processing, retries and human review implemented |
 | 4 | Testing, security, and engineering quality | Backend automated checks implemented; broader coverage and delivery checks ongoing |
 | 5 | Deployment and portfolio showcase | Planned |
