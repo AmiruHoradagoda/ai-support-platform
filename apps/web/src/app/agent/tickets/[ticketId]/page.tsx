@@ -15,6 +15,7 @@ import { TicketActivityTimeline } from "@/features/tickets/components/ticket-act
 import { TicketConversation } from "@/features/messages/components/ticket-conversation";
 import { AiJobsPanel } from "@/features/ai/components/ai-jobs-panel";
 import { AiTriagePanel } from "@/features/ai/components/ai-triage-panel";
+import { AiReplyDraftPanel } from "@/features/ai/components/ai-reply-draft-panel";
 
 export default function AgentTicketDetailsPage() {
   const { ticketId } = useParams<{ ticketId: string }>();
@@ -89,6 +90,14 @@ export default function AgentTicketDetailsPage() {
             userId={userId}
             ticketId={ticket.id}
             canReview={ticket.status !== "CLOSED"}
+          />
+        )}
+        {isAssignedToMe && userId && (
+          <AiReplyDraftPanel
+            key={`reply-${ticket.id}`}
+            userId={userId}
+            ticketId={ticket.id}
+            canManage={ticket.status !== "CLOSED"}
           />
         )}
         {canClaim && (
