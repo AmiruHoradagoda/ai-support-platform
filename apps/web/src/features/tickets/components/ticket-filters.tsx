@@ -1,5 +1,8 @@
 "use client";
 
+import Paper from "@mui/material/Paper";
+import Select from "@mui/material/Select";
+
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -7,7 +10,7 @@ import {
   TICKET_STATUSES,
   TICKET_PRIORITIES,
   TICKET_CATEGORIES,
-  TicketQueueParams,
+  type TicketQueueParams,
 } from "../types";
 
 type Props = {
@@ -16,48 +19,64 @@ type Props = {
   showAssignment?: boolean;
 };
 
+type FilterField = {
+  name: string;
+  label: string;
+  values: readonly string[];
+  value: string;
+  allLabel?: string;
+};
+
 export function TicketFilters({
   params,
   onApply,
   showAssignment = false,
 }: Props) {
-  const fields = [
+  const fields: FilterField[] = [
     {
       name: "status",
       label: "Status",
       values: TICKET_STATUSES,
       value: params.status ?? "",
-      allowAll: true,
+      allLabel: "All statuses",
     },
     {
       name: "priority",
       label: "Priority",
       values: TICKET_PRIORITIES,
       value: params.priority ?? "",
-      allowAll: true,
+      allLabel: "All priorities",
     },
     {
       name: "category",
       label: "Category",
       values: TICKET_CATEGORIES,
       value: params.category ?? "",
-      allowAll: true,
+      allLabel: "All categories",
     },
     {
       name: "sortBy",
       label: "Sort by",
       values: ["createdAt", "updatedAt", "priority"],
       value: params.sortBy ?? "createdAt",
-      allowAll: false,
     },
     {
       name: "sortOrder",
       label: "Order",
       values: ["asc", "desc"],
       value: params.sortOrder ?? "desc",
-      allowAll: false,
     },
   ];
+
+  if (showAssignment) {
+    fields.push({
+      name: "assignment",
+      label: "Assignment",
+      values: ["assigned", "unassigned"],
+      value: params.assignment ?? "",
+      allLabel: "All tickets",
+    });
+  }
 
   const optionLabels: Record<string, string> = {
     createdAt: "Created date",
@@ -65,70 +84,89 @@ export function TicketFilters({
     priority: "Priority",
     asc: "Ascending",
     desc: "Descending",
+    assigned: "Assigned",
+    unassigned: "Unassigned",
   };
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
+
         onApply(new FormData(event.currentTarget));
       }}
-      className="flex flex-wrap items-end gap-3
-        rounded-xl border border-border bg-surface p-4"
     >
-      <div className="min-w-48 flex-1 space-y-1">
-        <label htmlFor="search" className="text-sm">
-          Search
-        </label>
-
-        <Input
-          id="search"
-          name="search"
-          placeholder="Search tickets"
-          defaultValue={params.search ?? ""}
-          maxLength={150}
-        />
-      </div>
-
-      {fields.map((field) => (
-        <div key={field.name} className="space-y-1">
-          <label htmlFor={field.name} className="text-sm">
-            {field.label}
+      <Paper
+        variant="outlined"
+        className="grid grid-cols-1 items-end gap-4
+          p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      >
+        {/* Search */}
+        <div className="space-y-2 sm:col-span-2">
+          <label htmlFor="ticket-filter-search" className="text-sm font-medium">
+            Search
           </label>
 
-          <select
-            id={field.name}
-            name={field.name}
-            defaultValue={field.value}
-            className="w-full rounded-lg border border-border
-              bg-surface px-3 py-2 text-sm"
-          >
-            {field.allowAll && <option value="">All</option>}
-
-            {field.values.map((value) => (
-              <option key={value} value={value}>
-                {optionLabels[value] ?? value.replace(/_/g, " ")}
-              </option>
-            ))}
-          </select>
+          <Input
+            id="ticket-filter-search"
+            name="search"
+            placeholder="Search tickets"
+            defaultValue={params.search ?? ""}
+            maxLength={150}
+          />
         </div>
-      ))}
-      {showAssignment && (
-        <div>
-          <label className="mb-1 block text-sm font-medium">Assignment</label>
 
-          <select
-            name="assignment"
-            defaultValue={params.assignment ?? ""}
-            className="w-full rounded-md border border-border bg-surface p-2"
+        {/* Filter Fields */}
+        {fields.map((field) => {
+          const inputId = `ticket-filter-${field.name}`;
+
+          return (
+            <div key={field.name} className="space-y-2">
+              <label htmlFor={inputId} className="text-sm font-medium">
+                {field.label}
+              </label>
+
+              <Select
+                native
+                fullWidth
+                size="small"
+                defaultValue={field.value}
+                inputProps={{
+                  id: inputId,
+                  name: field.name,
+                }}
+              >
+                {field.allLabel && <option value="">{field.allLabel}</option>}
+
+                {field.values.map((value) => (
+                  <option key={value} value={value}>
+                    {optionLabels[value] ?? value.replace(/_/g, " ")}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          );
+        })}
+
+        {/* Actions */}
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={(event) => {
+              event.currentTarget.form?.reset();
+
+              onApply(new FormData());
+            }}
           >
-            <option value="">All tickets</option>
-            <option value="assigned">Assigned</option>
-            <option value="unassigned">Unassigned</option>
-          </select>
+            Clear
+          </Button>
+
+          <Button type="submit" className="flex-1">
+            Apply filters
+          </Button>
         </div>
-      )}
-      <Button type="submit">Apply filters</Button>
+      </Paper>
     </form>
   );
 }

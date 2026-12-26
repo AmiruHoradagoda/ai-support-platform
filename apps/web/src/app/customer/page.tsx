@@ -10,6 +10,11 @@ import { TicketTable } from "@/features/tickets/components/ticket-table";
 import { Button } from "@/components/ui/button";
 import { useTicketListParams } from "@/features/tickets/hooks/use-ticket-list-params";
 import { TicketFilters } from "@/features/tickets/components/ticket-filters";
+import MuiButton from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
+import Pagination from "@mui/material/Pagination";
+import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
+
 import { Suspense } from "react";
 export default function CustomerPage() {
   return (
@@ -33,65 +38,81 @@ function CustomerTicketsContent() {
 
   return (
     <div className="space-y-6">
+      {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">My Tickets</h1>
-        <Link
+        <div>
+          <Typography component="h1" variant="h4">
+            My Tickets
+          </Typography>
+
+          <Typography color="text.secondary" variant="body2" sx={{ mt: 1 }}>
+            Manage and track your support requests.
+          </Typography>
+        </div>
+
+        <MuiButton
+          component={Link}
           href="/customer/tickets/new"
-          className="rounded-lg bg-primary px-4 py-2
-            text-sm font-medium text-white"
+          variant="contained"
+          startIcon={<AddOutlinedIcon />}
         >
-          + New ticket
-        </Link>
+          New ticket
+        </MuiButton>
       </div>
+
+      {/* Filters */}
       <TicketFilters
         key={JSON.stringify(params)}
         params={params}
         onApply={applyFilters}
       />
-      {data && isError && (
-        <ErrorState message={error.message} onRetry={() => void refetch()} />
-      )}
-      {!userId || isPending ? (
+
+      {/* Ticket List */}
+      {isUserError ? (
+        <ErrorState message="Unable to load your account." />
+      ) : !userId || isPending ? (
         <LoadingState message="Loading tickets..." />
-      ) : isError && !data ? (
-        <ErrorState message={error.message} onRetry={() => void refetch()} />
+      ) : isError ? (
+        <ErrorState
+          title="Unable to load tickets"
+          message={error.message}
+          onRetry={() => {
+            if (!isFetching) {
+              void refetch();
+            }
+          }}
+        />
       ) : data.data.length === 0 ? (
         <EmptyState
-          title="No tickets found"
-          description="Create a support ticket or adjust your filters."
+          title="No matching tickets"
+          message="Create a ticket or adjust your filters."
         />
       ) : (
-        <>
-          <TicketTable tickets={data.data} />
-
-          <p className="text-sm text-muted">
-            Showing {data.data.length} of {data.meta.total} tickets
-          </p>
-        </>
+        <TicketTable tickets={data.data} />
       )}
-      {userId && data && (
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-muted">
-            Page {data.meta.page} of {Math.max(1, data.meta.totalPages)}
-          </p>
 
-          <div className="flex gap-2">
-            <Button
-              variant="secondary"
-              disabled={params.page <= 1 || isFetching}
-              onClick={() => changePage(params.page - 1)}
-            >
-              Previous
-            </Button>
+      {/* Pagination */}
+      {userId && data && !isError && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Typography variant="body2" color="text.secondary">
+            Showing {data.data.length} of {data.meta.total} tickets
+          </Typography>
 
-            <Button
-              variant="secondary"
-              disabled={params.page >= data.meta.totalPages || isFetching}
-              onClick={() => changePage(params.page + 1)}
-            >
-              Next
+          {data.meta.totalPages > 0 &&
+          data.meta.page <= data.meta.totalPages ? (
+            <Pagination
+              count={data.meta.totalPages}
+              page={data.meta.page}
+              color="primary"
+              shape="rounded"
+              disabled={isFetching}
+              onChange={(_, page) => changePage(page)}
+            />
+          ) : data.meta.page > 1 ? (
+            <Button variant="secondary" onClick={() => changePage(1)}>
+              Return to first page
             </Button>
-          </div>
+          ) : null}
         </div>
       )}
     </div>
