@@ -84,7 +84,13 @@ export function AiReplyDraftPanel({ userId, ticketId, canManage }: Props) {
       )}
 
       {suggestionsQuery.data?.data.map((suggestion) => (
-        <ReplyDraftCard key={suggestion.id} suggestion={suggestion} />
+        <ReplyDraftCard
+          key={suggestion.id}
+          suggestion={suggestion}
+          userId={userId}
+          ticketId={ticketId}
+          canManage={canManage}
+        />
       ))}
 
       <div className="flex items-center justify-between">

@@ -3,8 +3,19 @@ import type { AiSuggestion } from "../types";
 import { replyDraftOutputSchema } from "../schemas/ai-output.schema";
 
 import { AiReviewStatusBadge } from "./ai-review-status-badge";
+import { ReplyReviewActions } from "./reply-review-actions";
 
-export function ReplyDraftCard({ suggestion }: { suggestion: AiSuggestion }) {
+export function ReplyDraftCard({
+  suggestion,
+  userId,
+  ticketId,
+  canManage,
+}: {
+  suggestion: AiSuggestion;
+  userId: string;
+  ticketId: string;
+  canManage: boolean;
+}) {
   const original = replyDraftOutputSchema.safeParse(
     suggestion.structuredResult,
   );
@@ -50,6 +61,16 @@ export function ReplyDraftCard({ suggestion }: { suggestion: AiSuggestion }) {
       {suggestion.sentMessage && (
         <p className="text-sm text-green-600">Reply sent to customer.</p>
       )}
+      {canManage &&
+        suggestion.reviewStatus === "PENDING" &&
+        original.success && (
+          <ReplyReviewActions
+            userId={userId}
+            ticketId={ticketId}
+            suggestionId={suggestion.id}
+            result={original.data}
+          />
+        )}
     </div>
   );
 }
