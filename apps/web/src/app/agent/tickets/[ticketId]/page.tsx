@@ -85,9 +85,10 @@ export default function AgentTicketDetailsPage() {
         )}
         {isAssignedToMe && userId && (
           <AiTriagePanel
-            key={`ai-triage-${ticket.id}`}
+            key={ticket.id}
             userId={userId}
             ticketId={ticket.id}
+            canReview={ticket.status !== "CLOSED"}
           />
         )}
         {canClaim && (

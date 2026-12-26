@@ -6,9 +6,10 @@ import { TriageSuggestionCard } from "./triage-suggestion-card";
 type Props = {
   userId: string;
   ticketId: string;
+  canReview: boolean;
 };
 
-export function AiTriagePanel({ userId, ticketId }: Props) {
+export function AiTriagePanel({ userId, ticketId, canReview }: Props) {
   const { data, isPending, isError, error } = useAiSuggestions(
     userId,
     ticketId,
@@ -34,7 +35,13 @@ export function AiTriagePanel({ userId, ticketId }: Props) {
   return (
     <section className="space-y-4">
       {data.data.map((suggestion) => (
-        <TriageSuggestionCard key={suggestion.id} suggestion={suggestion} />
+        <TriageSuggestionCard
+          key={suggestion.id}
+          suggestion={suggestion}
+          userId={userId}
+          ticketId={ticketId}
+          canReview={canReview}
+        />
       ))}
     </section>
   );

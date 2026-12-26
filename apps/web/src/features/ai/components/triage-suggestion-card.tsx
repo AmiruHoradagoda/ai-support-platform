@@ -6,10 +6,17 @@ import {
 } from "../schemas/ai-output.schema";
 
 import { AiReviewStatusBadge } from "./ai-review-status-badge";
+import { TriageReviewActions } from "./triage-review-actions";
 export function TriageSuggestionCard({
   suggestion,
+  userId,
+  ticketId,
+  canReview,
 }: {
   suggestion: AiSuggestion;
+  userId: string;
+  ticketId: string;
+  canReview: boolean;
 }) {
   const original = triageOutputSchema.safeParse(suggestion.structuredResult);
 
@@ -48,6 +55,16 @@ export function TriageSuggestionCard({
           )}
         </>
       )}
+      {canReview &&
+        suggestion.reviewStatus === "PENDING" &&
+        original.success && (
+          <TriageReviewActions
+            userId={userId}
+            ticketId={ticketId}
+            suggestionId={suggestion.id}
+            result={original.data}
+          />
+        )}
     </div>
   );
 }
