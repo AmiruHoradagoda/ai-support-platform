@@ -4,7 +4,7 @@ A full-stack customer support platform that helps small support teams manage tic
 
 The project is being developed as a portfolio MVP with a focus on backend engineering, reliable asynchronous processing, secure APIs, and practical AI integration.
 
-> **Status:** In development: backend authentication, staff management, tickets, activity history, messaging, realtime delivery, and Gemini-backed AI jobs with human review are implemented. Frontend authentication, customer ticket management, the agent ticket workspace, and realtime ticket conversations are implemented. Frontend AI Assistant review screens, full admin workflows, and production deployment remain planned.
+> **Status:** In development: backend authentication, staff management, tickets, activity history, messaging, realtime delivery, and Gemini-backed AI jobs with human review are implemented. Frontend authentication, customer ticket management, the agent ticket workspace, and realtime ticket conversations are implemented. The agent AI Assistant UI is implemented; full admin workflows and production deployment remain planned.
 
 ## Problem Statement
 
@@ -40,6 +40,7 @@ Small support teams often spend significant time manually reviewing, categorizin
 
 *   AI-assisted category, priority, and summary suggestions
 *   AI-generated reply drafts with human review and approval
+*   Agent AI Assistant UI: job monitoring, triage/reply review, approved sending and manual retries
 *   Background job processing using Redis and BullMQ
 *   Retries, failure recovery, and idempotent processing
 
@@ -409,7 +410,7 @@ The frontend runs at `http://localhost:3000` and calls the API at `http://localh
 | `/customer/tickets/new` | Validated ticket creation form |
 | `/customer/tickets/:ticketId` | Customer ticket details and conversation |
 | `/agent` | Staff ticket queue with assignment filtering and claim actions |
-| `/agent/tickets/:ticketId` | Ticket details, conversation, claiming and assigned-agent management controls |
+| `/agent/tickets/:ticketId` | Ticket details, conversation, claiming, management controls and assigned-agent AI Assistant |
 | `/admin` | Protected administration placeholder; full admin UI is pending |
 
 Public registration creates a customer account. Agents must be provisioned by an admin through `POST /users/agents`, then sign in with their own credentials. The backend remains responsible for role, ownership and assignment checks; frontend role guards control navigation and presentation.
@@ -430,7 +431,7 @@ The dashboard shell provides role-specific navigation, a collapsible sidebar and
 3.  Claim an available unassigned ticket from the queue or ticket details. If another request claims it first, the UI reports the conflict and refreshes the relevant data.
 4.  Open an assigned ticket to change its status or classification and inspect activity history. Tickets assigned to another agent are displayed with read-only access; management authorization is enforced by the API.
 
-Frontend AI Assistant review screens and full administrator management screens remain future work. AI generation and review endpoints below are implemented on the backend; their frontend screens are not yet available.
+The AI Assistant is available on assigned-agent ticket detail pages. Full administrator management screens remain future work; admin access to backend AI endpoints does not yet provide a dedicated admin AI workspace.
 
 ### Realtime conversation workflow
 
@@ -456,6 +457,43 @@ Start the API and frontend in separate terminals. Use separate browser profiles 
 6.  Navigate between tickets and sign out; verify the next session only sees conversations permitted by its own backend access checks.
 
 The HTTP/Socket.IO delivery integration test below remains a separate backend check. It does not replace these browser checks or verify every reconnect/pagination interaction.
+
+### Agent AI Assistant
+
+Open `/agent/tickets/:ticketId` as the agent assigned to that ticket. The page displays three AI areas:
+
+| Area | Available behavior |
+| --- | --- |
+| **Recent AI Jobs** | Latest 20 jobs, status badges, execution/attempt counts, error codes and eligible retry actions |
+| **Triage suggestions** | Recommended category, priority and summary; accept, edit and approve, or reject a pending suggestion |
+| **AI Reply Assistant** | Generate a draft, browse suggestion pages, review/edit/reject drafts, and explicitly send an approved reply |
+
+The frontend AI feature lives in `apps/web/src/features/ai/`, with API calls, typed query keys, query/mutation hooks, Zod output schemas and review components. Invalid structured output is displayed as an error instead of an actionable recommendation. Original AI output remains visible alongside reviewed output where applicable.
+
+AI panels are only rendered for the assigned agent in the current agent UI. Customers do not receive these panels. On closed tickets, generation, review, retry and send controls are disabled or hidden through the panels' management permissions. The API independently enforces access, state and concurrency checks.
+
+Job lists poll every two seconds while a returned job is `QUEUED` or `RUNNING`; polling stops when no active jobs are present or the query errors. Observing successful jobs invalidates suggestion queries so results can appear without a full page reload. Reply generation is blocked while the returned recent-job list contains an active reply-draft job; the database also enforces the single-active-job rule.
+
+To use it:
+
+1. Start the API, frontend, Redis and AI worker using the setup sections below. Set `AI_PROCESSING_ENABLED=true` and configure the Gemini provider in the API environment. Provider credentials stay on the backend.
+2. Create a customer ticket and claim or assign it to the agent. Ticket creation queues its triage job; wait for the worker to finish.
+3. Review the triage recommendation. **Accept** applies its category and priority; **Edit** lets you approve a revised category, priority and summary; **Reject** leaves the recommendation unapplied. Reviewed suggestions are no longer pending.
+4. Select **Generate Reply Draft** and wait for a successful job. Review the original draft, accept it or approve edited text, or reject it. Previous/Next controls browse reply suggestion history.
+5. Use the send action on an approved draft to create a customer-visible message. Approval itself does not send. The UI shows the sent state and refreshes suggestions, conversation history and activity data. Backend idempotency prevents duplicate messages from repeated sends of the same suggestion.
+6. For a failed job, use **Retry AI Job** when eligible. The UI shows remaining retries and the maximum execution limit. The backend enforces the 30-second cooldown; an early retry displays the returned error. An active reply job blocks retrying another reply job.
+
+### Manual AI Assistant verification
+
+Use a synthetic ticket assigned to your agent and a separate customer browser session:
+
+- Confirm active job status refreshes, completed suggestions appear, and failures show an error code.
+- Accept a triage suggestion and verify ticket classification changes. Use fresh pending suggestions to check edit and reject paths, validation and already-reviewed conflicts.
+- Generate and approve a reply, verifying that approval does not create a message. Explicitly send it and confirm the customer conversation receives the reply and the card shows its sent state.
+- Confirm pending/rejected drafts cannot be sent and an already-sent suggestion cannot create a second message.
+- Check retry cooldown and execution-limit errors, generation blocking during an active job, and read-only behavior after ticket closure or reassignment.
+
+Run frontend lint and build checks below after changes. The backend review integration tests in the AI section verify HTTP/concurrency/realtime contracts; they do not replace these browser checks and require their own pending-suggestion fixtures. Manual review and send actions change real development data without rollback.
 
 ### Frontend verification
 
@@ -706,8 +744,8 @@ Paste only the complete signed cookie value at these prompts; the helper adds it
 | Phase | Deliverable | Status |
 | --- | --- | --- |
 | 1 | Application foundation and backend authentication | Implemented; merge checks required |
-| 2 | Core support workflow | Backend implemented; customer portal and agent ticket workspace implemented; frontend realtime conversations implemented; AI review and full admin screens pending |
-| 3 | AI integration and background processing | Backend Gemini generation, queue processing, retries and human review implemented |
+| 2 | Core support workflow | Backend implemented; customer portal and agent ticket workspace implemented; frontend realtime conversations and agent AI review implemented; full admin screens pending |
+| 3 | AI integration and background processing | Backend generation and queue processing plus agent AI Assistant review, sending and retry UI implemented |
 | 4 | Testing, security, and engineering quality | Backend automated checks implemented; broader coverage and delivery checks ongoing |
 | 5 | Deployment and portfolio showcase | Planned |
 
