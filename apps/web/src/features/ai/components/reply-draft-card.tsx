@@ -4,6 +4,7 @@ import { replyDraftOutputSchema } from "../schemas/ai-output.schema";
 
 import { AiReviewStatusBadge } from "./ai-review-status-badge";
 import { ReplyReviewActions } from "./reply-review-actions";
+import { SendApprovedReplyAction } from "./send-approved-reply-action";
 
 export function ReplyDraftCard({
   suggestion,
@@ -25,7 +26,11 @@ export function ReplyDraftCard({
   const isApproved =
     suggestion.reviewStatus === "ACCEPTED" ||
     suggestion.reviewStatus === "EDITED";
-
+  const canSend =
+    canManage &&
+    isApproved &&
+    reviewed.success &&
+    suggestion.sentMessage === null;
   return (
     <div className="space-y-3 rounded-lg border border-border p-4">
       <div className="flex items-center justify-between">
@@ -71,6 +76,13 @@ export function ReplyDraftCard({
             result={original.data}
           />
         )}
+      {canSend && (
+        <SendApprovedReplyAction
+          userId={userId}
+          ticketId={ticketId}
+          suggestionId={suggestion.id}
+        />
+      )}
     </div>
   );
 }
