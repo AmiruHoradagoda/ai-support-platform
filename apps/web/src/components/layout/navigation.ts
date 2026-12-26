@@ -25,9 +25,14 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
 
   ADMIN: [
     {
-      label: "Administration",
-      shortLabel: "Admin",
+      label: "Support Agents",
+      shortLabel: "Agents",
       href: "/admin",
+    },
+    {
+      label: "All Tickets",
+      shortLabel: "Tickets",
+      href: "/admin/tickets",
     },
   ],
 };
