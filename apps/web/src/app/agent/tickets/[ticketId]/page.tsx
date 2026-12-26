@@ -13,6 +13,9 @@ import { TicketStatusControl } from "@/features/tickets/components/ticket-status
 import { TicketClassificationControl } from "@/features/tickets/components/ticket-classification-control";
 import { TicketActivityTimeline } from "@/features/tickets/components/ticket-activity-timeline";
 import { TicketConversation } from "@/features/messages/components/ticket-conversation";
+import { AiJobsPanel } from "@/features/ai/components/ai-jobs-panel";
+import { AiTriagePanel } from "@/features/ai/components/ai-triage-panel";
+import { AiReplyDraftPanel } from "@/features/ai/components/ai-reply-draft-panel";
 
 export default function AgentTicketDetailsPage() {
   const { ticketId } = useParams<{ ticketId: string }>();
@@ -73,17 +76,30 @@ export default function AgentTicketDetailsPage() {
       )}
       <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
         <h2 className="text-lg font-semibold">Ticket Assignment</h2>
-
-        {isAssignedToMe ? (
-          <p className="text-green-600">This ticket is assigned to you.</p>
-        ) : ticket.assignedAgentId ? (
-          <p className="text-muted">
-            This ticket is assigned to another agent. You have read-only access.
-          </p>
-        ) : (
-          <p className="text-muted">This ticket is unassigned.</p>
+        {isAssignedToMe && userId && (
+          <AiJobsPanel
+            key={`ai-jobs-${ticket.id}`}
+            userId={userId}
+            ticketId={ticket.id}
+            canManage={ticket.status !== "CLOSED"}
+          />
         )}
-
+        {isAssignedToMe && userId && (
+          <AiTriagePanel
+            key={`ai-triage-${ticket.id}`}
+            userId={userId}
+            ticketId={ticket.id}
+            canReview={ticket.status !== "CLOSED"}
+          />
+        )}
+        {isAssignedToMe && userId && (
+          <AiReplyDraftPanel
+            key={`reply-${ticket.id}`}
+            userId={userId}
+            ticketId={ticket.id}
+            canManage={ticket.status !== "CLOSED"}
+          />
+        )}
         {canClaim && (
           <button
             type="button"
@@ -107,11 +123,6 @@ export default function AgentTicketDetailsPage() {
           <h2 className="text-lg font-semibold">Ticket Management</h2>
 
           <TicketStatusControl
-            key={ticket.id}
-            ticket={ticket}
-            userId={userId}
-          />
-          <TicketStatusControl
             key={`status-${ticket.id}`}
             ticket={ticket}
             userId={userId}
@@ -126,7 +137,7 @@ export default function AgentTicketDetailsPage() {
           />
           {userId && (
             <TicketActivityTimeline
-              key={ticket.id}
+              key={`activity-${ticket.id}`}
               userId={userId}
               ticketId={ticket.id}
             />
