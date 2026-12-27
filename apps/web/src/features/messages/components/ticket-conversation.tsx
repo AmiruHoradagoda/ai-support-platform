@@ -1,19 +1,34 @@
 "use client";
 
-import { LoadingState, ErrorState, EmptyState } from "@/components/ui/feedback";
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Divider,
+  Paper,
+  Stack,
+  Typography,
+} from "@mui/material";
 
 import { RealtimeProvider, useRealtime } from "@/providers/realtime-provider";
+
 import { useTicketMessages } from "../hooks/use-ticket-messages";
-import { MessageBubble } from "./message-bubble";
-import { MessageComposer } from "./message-composer";
 import { useTicketRoom } from "../hooks/use-ticket-room";
 import { useTicketRealtime } from "../hooks/use-ticket-realtime";
-import { TicketMessage } from "../types";
+
+import { MessageBubble } from "./message-bubble";
+import { MessageComposer } from "./message-composer";
+
+import type { TicketMessage } from "../types";
+import { RealtimeStatus } from "./realtime-status";
+
 type Props = {
   userId: string;
   ticketId: string;
   canSend: boolean;
 };
+
 export function TicketConversation(props: Props) {
   return (
     <RealtimeProvider key={`${props.userId}:${props.ticketId}`}>
@@ -21,29 +36,24 @@ export function TicketConversation(props: Props) {
     </RealtimeProvider>
   );
 }
+
 function TicketConversationContent({ userId, ticketId, canSend }: Props) {
   const { status } = useRealtime();
+
   useTicketRealtime(userId, ticketId);
 
   const roomStatus = useTicketRoom(userId, ticketId);
+
   const realtimeReady = status === "connected" && roomStatus === "joined";
 
   const query = useTicketMessages(userId, ticketId, realtimeReady);
 
-  if (!query.data) {
-    return query.isError ? (
-      <ErrorState
-        message={query.error.message}
-        onRetry={() => void query.refetch()}
-      />
-    ) : (
-      <LoadingState message="Loading messages..." />
-    );
-  }
-
   const uniqueMessages = new Map<string, TicketMessage>();
 
-  for (const page of query.data.pages) {
+  const realtimeConnecting =
+    status === "connecting" ||
+    (status === "connected" && roomStatus === "joining");
+  for (const page of query.data?.pages ?? []) {
     for (const message of page.data) {
       if (!uniqueMessages.has(message.id)) {
         uniqueMessages.set(message.id, message);
@@ -52,52 +62,119 @@ function TicketConversationContent({ userId, ticketId, canSend }: Props) {
   }
 
   const messages = Array.from(uniqueMessages.values()).reverse();
-  return (
-    <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
-      <h2 className="text-lg font-semibold">Conversation</h2>
-      <p className="text-xs text-muted">
-        {realtimeReady
-          ? "Live updates connected"
-          : "Live updates unavailable. Using periodic refresh."}
-      </p>
-      {query.hasNextPage && (
-        <button
-          type="button"
-          disabled={query.isFetching}
-          onClick={() => void query.fetchNextPage()}
-          className="w-full text-sm text-primary disabled:opacity-50"
-        >
-          {query.isFetchingNextPage ? "Loading..." : "Load Older Messages"}
-        </button>
-      )}
-      {query.isError && (
-        <ErrorState
-          message={query.error.message}
-          onRetry={() => void query.refetch()}
-        />
-      )}
-      {messages.length === 0 && (
-        <EmptyState
-          title="No messages yet"
-          description="Messages in this conversation will appear here."
-        />
-      )}
-      <div className="space-y-3">
-        {messages.map((message) => (
-          <MessageBubble
-            key={message.id}
-            message={message}
-            isOwnMessage={message.author.id === userId}
-          />
-        ))}
-        <hr className="border-border" />
 
-        {canSend ? (
-          <MessageComposer userId={userId} ticketId={ticketId} />
-        ) : (
-          <p className="text-sm text-muted">This conversation is read-only.</p>
+  return (
+    <Paper
+      component="section"
+      aria-label="Ticket conversation"
+      variant="outlined"
+      sx={{ overflow: "hidden" }}
+    >
+      {/* Header */}
+      <Box sx={{ px: 2.5, py: 2 }}>
+        <Stack
+          direction="row"
+          spacing={2}
+          sx={{
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+          }}
+        >
+          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+            Conversation
+          </Typography>
+
+          <RealtimeStatus
+            connected={realtimeReady}
+            connecting={realtimeConnecting}
+          />
+        </Stack>
+      </Box>
+
+      <Divider />
+
+      {/* Message history */}
+      <Box
+        sx={{
+          p: { xs: 1.5, sm: 2.5 },
+          minHeight: 180,
+        }}
+      >
+        {query.isError && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {query.error.message}
+          </Alert>
         )}
-      </div>
-    </section>
+
+        {query.isPending && (
+          <Stack
+            direction="row"
+            spacing={1.5}
+            role="status"
+            sx={{ py: 4, alignItems: "center", justifyContent: "center" }}
+          >
+            <CircularProgress size={20} />
+
+            <Typography variant="body2" color="text.secondary">
+              Loading messages...
+            </Typography>
+          </Stack>
+        )}
+
+        {!query.data && query.isError && (
+          <Button size="small" onClick={() => void query.refetch()}>
+            Retry
+          </Button>
+        )}
+
+        {query.hasNextPage && (
+          <Box sx={{ textAlign: "center", mb: 3 }}>
+            <Button
+              size="small"
+              disabled={query.isFetching}
+              onClick={() => void query.fetchNextPage()}
+            >
+              {query.isFetchingNextPage ? "Loading..." : "Load older messages"}
+            </Button>
+          </Box>
+        )}
+
+        {query.data && messages.length === 0 && (
+          <Box sx={{ textAlign: "center", py: 4 }}>
+            <Typography variant="body2" color="text.secondary">
+              No messages yet.
+            </Typography>
+          </Box>
+        )}
+
+        <Stack spacing={2.5}>
+          {messages.map((message) => (
+            <MessageBubble
+              key={message.id}
+              message={message}
+              isOwnMessage={message.author.id === userId}
+            />
+          ))}
+        </Stack>
+      </Box>
+
+      {/* Composer */}
+      {query.data && (
+        <>
+          <Divider />
+
+          <Box sx={{ p: { xs: 1.5, sm: 2.5 } }}>
+            {canSend ? (
+              <MessageComposer userId={userId} ticketId={ticketId} />
+            ) : (
+              <Typography variant="body2" color="text.secondary">
+                This conversation is read-only.
+              </Typography>
+            )}
+          </Box>
+        </>
+      )}
+    </Paper>
   );
 }
