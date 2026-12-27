@@ -9,7 +9,6 @@ import { ApiError } from "@/lib/api/api-error";
 
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { useTicketDetails } from "@/features/tickets/hooks/use-ticket-details";
-import { useClaimTicket } from "@/features/tickets/hooks/use-claim-ticket";
 import { TicketDetailsCard } from "@/features/tickets/components/ticket-details-card";
 import { TicketStatusControl } from "@/features/tickets/components/ticket-status-control";
 import { TicketClassificationControl } from "@/features/tickets/components/ticket-classification-control";
@@ -18,7 +17,16 @@ import { TicketConversation } from "@/features/messages/components/ticket-conver
 import { AiJobsPanel } from "@/features/ai/components/ai-jobs-panel";
 import { AiTriagePanel } from "@/features/ai/components/ai-triage-panel";
 import { AiReplyDraftPanel } from "@/features/ai/components/ai-reply-draft-panel";
+import { TicketAssignmentPanel } from "@/features/tickets/components/ticket-assignment-panel";
+import { useState } from "react";
 
+import MuiButton from "@mui/material/Button";
+import Paper from "@mui/material/Paper";
+import Tabs from "@mui/material/Tabs";
+import Tab from "@mui/material/Tab";
+import Divider from "@mui/material/Divider";
+
+import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 export default function AgentTicketDetailsPage() {
   const { ticketId } = useParams<{ ticketId: string }>();
 
@@ -28,8 +36,8 @@ export default function AgentTicketDetailsPage() {
 
   const ticketQuery = useTicketDetails(userId, ticketId);
 
-  const claimMutation = useClaimTicket(userId);
-
+  type WorkspaceTab = "ai" | "manage" | "activity";
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("ai");
   if (ticketQuery.isPending) {
     return <LoadingState message="Loading ticket..." />;
   }
@@ -59,102 +67,151 @@ export default function AgentTicketDetailsPage() {
 
   const isAssignedToMe = Boolean(userId) && ticket.assignedAgentId === userId;
 
-  const canClaim =
-    Boolean(userId) &&
-    ticket.assignedAgentId === null &&
-    ticket.status !== "CLOSED";
-
   return (
-    <div className="space-y-6">
-      <Link href="/agent" className="text-sm text-primary hover:underline">
-        Back to Ticket Queue
-      </Link>
+    <div className="space-y-4">
+      <MuiButton
+        component={Link}
+        href="/agent"
+        color="inherit"
+        startIcon={<ArrowBackOutlinedIcon />}
+      >
+        Back to ticket queue
+      </MuiButton>
 
-      {ticketQuery.isError && (
-        <ErrorState
-          message={ticketQuery.error.message}
-          onRetry={() => void ticketQuery.refetch()}
-        />
-      )}
-      <TicketDetailsCard ticket={ticket} />
-      {userId && (
-        <TicketConversation
-          key={ticket.id}
-          userId={userId}
-          ticketId={ticket.id}
-          canSend={isAssignedToMe && ticket.status !== "CLOSED"}
-        />
-      )}
-      <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
-        <h2 className="text-lg font-semibold">Ticket Assignment</h2>
-        {isAssignedToMe && userId && (
-          <AiJobsPanel
-            key={`ai-jobs-${ticket.id}`}
-            userId={userId}
-            ticketId={ticket.id}
-            canManage={ticket.status !== "CLOSED"}
-          />
-        )}
-        {isAssignedToMe && userId && (
-          <AiTriagePanel
-            key={`ai-triage-${ticket.id}`}
-            userId={userId}
-            ticketId={ticket.id}
-            canReview={ticket.status !== "CLOSED"}
-          />
-        )}
-        {isAssignedToMe && userId && (
-          <AiReplyDraftPanel
-            key={`reply-${ticket.id}`}
-            userId={userId}
-            ticketId={ticket.id}
-            canManage={ticket.status !== "CLOSED"}
-          />
-        )}
-        {canClaim && (
-          <button
-            type="button"
-            disabled={claimMutation.isPending}
-            onClick={() => claimMutation.mutate(ticket.id)}
-            className="rounded-md bg-primary px-4 py-2 text-white disabled:opacity-50"
-          >
-            {claimMutation.isPending ? "Claiming..." : "Claim Ticket"}
-          </button>
-        )}
+      <div
+        className="grid items-start gap-5
+        xl:grid-cols-[minmax(0,1fr)_360px]"
+      >
+        {/* Main Ticket Workspace */}
+        <div className="min-w-0 space-y-4">
+          <TicketDetailsCard ticket={ticket} />
 
-        {claimMutation.isError && (
-          <p role="alert" className="text-sm text-danger">
-            {claimMutation.error.message}
-          </p>
-        )}
-      </section>
-
-      {isAssignedToMe && userId && (
-        <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
-          <h2 className="text-lg font-semibold">Ticket Management</h2>
-
-          <TicketStatusControl
-            key={`status-${ticket.id}`}
-            ticket={ticket}
-            userId={userId}
-          />
-
-          <hr className="border-border" />
-
-          <TicketClassificationControl
-            key={`classification-${ticket.id}`}
-            ticket={ticket}
-            userId={userId}
-          />
           {userId && (
-            <TicketActivityTimeline
-              key={`activity-${ticket.id}`}
+            <TicketConversation
+              key={ticket.id}
               userId={userId}
               ticketId={ticket.id}
+              canSend={isAssignedToMe && ticket.status !== "CLOSED"}
             />
           )}
-        </section>
-      )}
+        </div>
+
+        {/* Right Tools Workspace */}
+        <aside className="min-w-0 space-y-4">
+          <TicketAssignmentPanel
+            key={ticket.id}
+            ticket={ticket}
+            userId={userId}
+            agentName={user?.name}
+          />
+
+          {isAssignedToMe && userId && (
+            <>
+              {/* Workspace Tabs */}
+              <Paper variant="outlined">
+                <Tabs
+                  value={activeTab}
+                  onChange={(_, value: WorkspaceTab) => setActiveTab(value)}
+                  variant="fullWidth"
+                  aria-label="Ticket workspace tools"
+                >
+                  <Tab
+                    value="ai"
+                    label="AI Assistant"
+                    id="tab-ai"
+                    aria-controls="panel-ai"
+                    sx={{ minWidth: 0 }}
+                  />
+
+                  <Tab
+                    value="manage"
+                    label="Manage"
+                    id="tab-manage"
+                    aria-controls="panel-manage"
+                    sx={{ minWidth: 0 }}
+                  />
+
+                  <Tab
+                    value="activity"
+                    label="Activity"
+                    id="tab-activity"
+                    aria-controls="panel-activity"
+                    sx={{ minWidth: 0 }}
+                  />
+                </Tabs>
+              </Paper>
+
+              {/* AI Assistant Panel */}
+              <div
+                role="tabpanel"
+                id="panel-ai"
+                aria-labelledby="tab-ai"
+                hidden={activeTab !== "ai"}
+                className="space-y-4"
+              >
+                <AiJobsPanel
+                  key={`ai-jobs-${ticket.id}`}
+                  userId={userId}
+                  ticketId={ticket.id}
+                  canManage={ticket.status !== "CLOSED"}
+                />
+
+                <AiTriagePanel
+                  key={`triage-${ticket.id}`}
+                  userId={userId}
+                  ticketId={ticket.id}
+                  canReview={ticket.status !== "CLOSED"}
+                />
+
+                <AiReplyDraftPanel
+                  key={`reply-${ticket.id}`}
+                  userId={userId}
+                  ticketId={ticket.id}
+                  canManage={ticket.status !== "CLOSED"}
+                />
+              </div>
+
+              {/* Ticket Management Panel */}
+              <div
+                role="tabpanel"
+                id="panel-manage"
+                aria-labelledby="tab-manage"
+                hidden={activeTab !== "manage"}
+              >
+                <Paper variant="outlined" className="space-y-4 p-4">
+                  <TicketStatusControl
+                    key={`status-${ticket.id}`}
+                    ticket={ticket}
+                    userId={userId}
+                  />
+
+                  <Divider />
+
+                  <TicketClassificationControl
+                    key={`classification-${ticket.id}`}
+                    ticket={ticket}
+                    userId={userId}
+                  />
+                </Paper>
+              </div>
+
+              {/* Activity Panel */}
+              <div
+                role="tabpanel"
+                id="panel-activity"
+                aria-labelledby="tab-activity"
+                hidden={activeTab !== "activity"}
+              >
+                <TicketActivityTimeline
+                  key={`activity-${ticket.id}`}
+                  userId={userId}
+                  ticketId={ticket.id}
+                />
+              </div>
+            </>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

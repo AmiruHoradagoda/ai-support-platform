@@ -2,9 +2,18 @@
 
 import { useState } from "react";
 
-import { TICKET_PRIORITIES, TICKET_CATEGORIES } from "../types";
+import Select from "@mui/material/Select";
+import Typography from "@mui/material/Typography";
+import Alert from "@mui/material/Alert";
 
-import type { TicketDetails, UpdateTicketClassificationInput } from "../types";
+import { Button } from "@/components/ui/button";
+
+import {
+  TICKET_PRIORITIES,
+  TICKET_CATEGORIES,
+  type TicketDetails,
+  type UpdateTicketClassificationInput,
+} from "../types";
 
 import { useUpdateTicketClassification } from "../hooks/use-update-ticket-classification";
 
@@ -29,12 +38,10 @@ export function TicketClassificationControl({ ticket, userId }: Props) {
 
   const hasChanges = Boolean(nextPriority || nextCategory);
 
-  if (ticket.status === "CLOSED") {
-    return <p>Closed tickets cannot be modified.</p>;
-  }
-
   function handleUpdate() {
-    if (!hasChanges) return;
+    if (!hasChanges || mutation.isPending || ticket.status === "CLOSED") {
+      return;
+    }
 
     const input: UpdateTicketClassificationInput = {};
 
@@ -60,21 +67,34 @@ export function TicketClassificationControl({ ticket, userId }: Props) {
     );
   }
 
+  if (ticket.status === "CLOSED") {
+    return (
+      <Typography variant="body2" color="text.secondary">
+        Classification is read-only.
+      </Typography>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      <h3 className="font-medium">Classification</h3>
+      <Typography variant="subtitle2">Classification</Typography>
 
-      <div>
-        <label htmlFor="ticket-priority" className="block text-sm font-medium">
+      {/* Priority */}
+      <div className="space-y-1.5">
+        <label htmlFor="ticket-priority" className="text-sm font-medium">
           Priority
         </label>
 
-        <select
-          id="ticket-priority"
+        <Select<string>
+          native
+          fullWidth
+          size="small"
           value={nextPriority ?? ""}
-          onChange={(e) => setPriority(e.target.value)}
           disabled={mutation.isPending}
-          className="w-full rounded-md border border-border bg-surface p-2"
+          onChange={(event) => setPriority(event.target.value)}
+          inputProps={{
+            id: "ticket-priority",
+          }}
         >
           <option value="">Keep current ({ticket.priority})</option>
 
@@ -85,20 +105,25 @@ export function TicketClassificationControl({ ticket, userId }: Props) {
               </option>
             ),
           )}
-        </select>
+        </Select>
       </div>
 
-      <div>
-        <label htmlFor="ticket-category" className="block text-sm font-medium">
+      {/* Category */}
+      <div className="space-y-1.5">
+        <label htmlFor="ticket-category" className="text-sm font-medium">
           Category
         </label>
 
-        <select
-          id="ticket-category"
+        <Select<string>
+          native
+          fullWidth
+          size="small"
           value={nextCategory ?? ""}
-          onChange={(e) => setCategory(e.target.value)}
           disabled={mutation.isPending}
-          className="w-full rounded-md border border-border bg-surface p-2"
+          onChange={(event) => setCategory(event.target.value)}
+          inputProps={{
+            id: "ticket-category",
+          }}
         >
           <option value="">Keep current ({ticket.category})</option>
 
@@ -109,22 +134,22 @@ export function TicketClassificationControl({ ticket, userId }: Props) {
               </option>
             ),
           )}
-        </select>
+        </Select>
       </div>
 
-      <button
-        type="button"
-        disabled={!hasChanges || mutation.isPending}
+      <Button
+        className="w-full"
+        disabled={!hasChanges}
+        isLoading={mutation.isPending}
         onClick={handleUpdate}
-        className="rounded-md bg-primary px-4 py-2 text-white disabled:opacity-50"
       >
-        {mutation.isPending ? "Updating..." : "Update Classification"}
-      </button>
+        Update classification
+      </Button>
 
       {mutation.isError && (
-        <p role="alert" className="text-sm text-danger">
+        <Alert severity="error" onClose={() => mutation.reset()}>
           {mutation.error.message}
-        </p>
+        </Alert>
       )}
     </div>
   );

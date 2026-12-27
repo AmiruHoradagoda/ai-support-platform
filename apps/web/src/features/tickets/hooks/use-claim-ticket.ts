@@ -16,10 +16,15 @@ export function useClaimTicket(userId: string | undefined) {
 
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ticketKeys.activities(userId, ticketId),
+          queryKey: ticketKeys.queues(userId),
         }),
+
         queryClient.invalidateQueries({
           queryKey: ticketKeys.detail(userId, ticketId),
+        }),
+
+        queryClient.invalidateQueries({
+          queryKey: ticketKeys.activities(userId, ticketId),
         }),
       ]);
     },

@@ -27,6 +27,9 @@ export function useUpdateTicketClassification(userId: string) {
         queryClient.invalidateQueries({
           queryKey: ticketKeys.detail(userId, variables.ticketId),
         }),
+        queryClient.invalidateQueries({
+          queryKey: ticketKeys.queues(userId),
+        }),
       ]);
     },
   });
