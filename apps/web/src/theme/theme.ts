@@ -115,9 +115,30 @@ export const theme = createTheme({
 
     MuiTableCell: {
       styleOverrides: {
-        head: {
+        root: ({ theme }) => ({
+          fontSize: "0.8125rem",
+          borderBottom: `1px solid ${theme.palette.divider}`,
+        }),
+
+        sizeSmall: {
+          padding: "10px 12px",
+        },
+
+        head: ({ theme }) => ({
           fontWeight: 600,
-          backgroundColor: "#F8FAFC",
+          color: theme.palette.text.secondary,
+          backgroundColor: theme.palette.background.default,
+          whiteSpace: "nowrap",
+        }),
+      },
+    },
+
+    MuiTableRow: {
+      styleOverrides: {
+        root: {
+          "&:last-of-type td": {
+            borderBottom: 0,
+          },
         },
       },
     },

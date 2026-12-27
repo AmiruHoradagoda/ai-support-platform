@@ -40,12 +40,11 @@ export function TicketQueueTable({
       <Table
         size="small"
         aria-label="Support ticket queue"
-        sx={{ minWidth: 900 }}
+        sx={{ minWidth: 800 }}
       >
         <TableHead>
           <TableRow>
-            <TableCell>Subject</TableCell>
-            <TableCell>Customer</TableCell>
+            <TableCell>Ticket / Customer</TableCell>
             <TableCell>Status</TableCell>
             <TableCell>Priority</TableCell>
             <TableCell>Category</TableCell>
@@ -59,7 +58,7 @@ export function TicketQueueTable({
           {tickets.map((ticket) => (
             <TableRow key={ticket.id} hover>
               {/* Subject */}
-              <TableCell sx={{ py: 2, minWidth: 180 }}>
+              <TableCell sx={{ minWidth: 180 }}>
                 <MuiLink
                   component={Link}
                   href={`/${workspace}/tickets/${ticket.id}`}
@@ -68,10 +67,17 @@ export function TicketQueueTable({
                 >
                   {ticket.subject}
                 </MuiLink>
-              </TableCell>
 
-              {/* Customer */}
-              <TableCell>{ticket.customer.name}</TableCell>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: "block" }}
+                >
+                  {ticket.customer.name
+                    .toLowerCase()
+                    .replace(/\b\w/g, (character) => character.toUpperCase())}
+                </Typography>
+              </TableCell>
 
               {/* Status */}
               <TableCell>
@@ -84,14 +90,22 @@ export function TicketQueueTable({
               </TableCell>
 
               {/* Category */}
-              <TableCell>{ticket.category.replace(/_/g, " ")}</TableCell>
+              <TableCell>
+                {ticket.category
+                  .replace(/_/g, " ")
+                  .replace(/\b\w/g, (character) => character.toUpperCase())}
+              </TableCell>
 
               {/* Assignment */}
               <TableCell>
                 {ticket.assignedAgent ? (
                   <>
                     <Typography variant="body2">
-                      {ticket.assignedAgent.name}
+                      {ticket.assignedAgent.name
+                        .toLowerCase()
+                        .replace(/\b\w/g, (character) =>
+                          character.toUpperCase(),
+                        )}
                     </Typography>
 
                     {!ticket.assignedAgent.active && (
