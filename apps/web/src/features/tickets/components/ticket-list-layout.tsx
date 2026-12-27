@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import Drawer from "@mui/material/Drawer";
@@ -12,12 +12,13 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 
 import FilterListOutlinedIcon from "@mui/icons-material/FilterListOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
-import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
+// import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 
 import { Input } from "@/components/ui/input";
 
 import type { TicketQueueParams } from "../types";
 import { TicketFilters } from "./ticket-filters";
+import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
 
 type Props = {
   params: TicketQueueParams;
@@ -33,7 +34,29 @@ export function TicketListLayout({
   children,
 }: Props) {
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const appliedSearch = params.search ?? "";
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const requestedSearchRef = useRef<string | null>(null);
 
+  const {
+    schedule: debounceSearch,
+    cancel: cancelPendingSearch,
+    isPending: hasPendingSearch,
+  } = useDebouncedCallback(commitSearch, 400);
+
+  useEffect(() => {
+    if (requestedSearchRef.current === appliedSearch) {
+      requestedSearchRef.current = null;
+    }
+
+    if (
+      searchInputRef.current &&
+      !hasPendingSearch() &&
+      requestedSearchRef.current === null
+    ) {
+      searchInputRef.current.value = appliedSearch;
+    }
+  }, [appliedSearch, hasPendingSearch]);
   const isWideScreen = useMediaQuery("(min-width: 90rem)");
 
   const activeFilterCount = [
@@ -63,15 +86,40 @@ export function TicketListLayout({
 
     onApply(formData);
   }
+  function commitSearch(value: string) {
+    const search = value.trim();
 
+    if (search === appliedSearch && requestedSearchRef.current === null) {
+      return;
+    }
+
+    requestedSearchRef.current = search === appliedSearch ? null : search;
+
+    const formData = new FormData();
+
+    formData.set("search", search);
+
+    handleSearch(formData);
+  }
   function handleApplyFilters(formData: FormData) {
+    cancelPendingSearch();
+    requestedSearchRef.current = null;
+    formData.set("search", searchInputRef.current?.value ?? appliedSearch);
     onApply(formData);
 
     if (!isWideScreen) {
       setFiltersOpen(false);
     }
   }
+  function scheduleSearch(value: string) {
+    if (!value.trim()) {
+      cancelPendingSearch();
+      commitSearch(value);
+      return;
+    }
 
+    debounceSearch(value);
+  }
   const filterPanel = (
     <div id="ticket-filter-panel" className="space-y-4">
       <div className="flex items-center justify-between">
@@ -105,27 +153,33 @@ export function TicketListLayout({
       <div className="flex flex-wrap items-center gap-3">
         {/* Search Form */}
         <form
-          key={params.search ?? ""}
           className="flex min-w-0 flex-1 items-center gap-2"
           onSubmit={(event) => {
             event.preventDefault();
 
-            handleSearch(new FormData(event.currentTarget));
+            cancelPendingSearch();
+            const formData = new FormData(event.currentTarget);
+            commitSearch(String(formData.get("search") ?? ""));
           }}
         >
           <div className="w-full max-w-sm">
             <Input
+              ref={searchInputRef}
+              type="search"
               name="search"
               placeholder="Search tickets..."
               aria-label="Search tickets"
-              defaultValue={params.search ?? ""}
+              defaultValue={appliedSearch}
               maxLength={150}
+              onChange={(event) => {
+                scheduleSearch(event.target.value);
+              }}
             />
           </div>
 
-          <IconButton type="submit" aria-label="Submit search">
+          {/* <IconButton type="submit" aria-label="Submit search">
             <SearchOutlinedIcon />
-          </IconButton>
+          </IconButton> */}
         </form>
 
         {/* Filters Toggle */}
