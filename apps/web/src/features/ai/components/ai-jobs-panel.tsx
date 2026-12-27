@@ -1,6 +1,15 @@
 "use client";
 
-import { LoadingState, ErrorState, EmptyState } from "@/components/ui/feedback";
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Divider,
+  Paper,
+  Stack,
+  Typography,
+} from "@mui/material";
 
 import { useAiJobs } from "../hooks/use-ai-jobs";
 import { AiJobStatusBadge } from "./ai-job-status-badge";
@@ -12,71 +21,131 @@ type Props = {
   canManage: boolean;
 };
 
+const jobLabels = {
+  TRIAGE: "Ticket triage",
+  REPLY_DRAFT: "Reply draft",
+} as const;
+
 export function AiJobsPanel({ userId, ticketId, canManage }: Props) {
-  const { data, isPending, isError, error, refetch } = useAiJobs(
-    userId,
-    ticketId,
-  );
+  const query = useAiJobs(userId, ticketId);
 
-  if (isPending) {
-    return <LoadingState message="Loading AI jobs..." />;
-  }
+  const jobs = query.data?.data ?? [];
 
-  if (isError && !data) {
-    return (
-      <ErrorState message={error.message} onRetry={() => void refetch()} />
-    );
-  }
-  const hasActiveReplyDraftJob = data.data.some(
+  const hasActiveReplyDraftJob = jobs.some(
     (job) =>
       job.type === "REPLY_DRAFT" &&
       (job.status === "QUEUED" || job.status === "RUNNING"),
   );
+
   return (
-    <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
-      {isError && (
-        <ErrorState message={error.message} onRetry={() => void refetch()} />
-      )}
-      <h2 className="text-lg font-semibold">Recent AI Jobs</h2>
+    <Paper variant="outlined">
+      <Box sx={{ px: 2, py: 1.5 }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+          Recent AI jobs
+        </Typography>
+      </Box>
 
-      {data.data.length === 0 && (
-        <EmptyState
-          title="No AI jobs found"
-          description="AI jobs will appear here once requested."
-        />
-      )}
+      <Divider />
 
-      {data.data.map((job) => (
-        <div
-          key={job.id}
-          className="space-y-2 rounded-md border border-border p-3"
+      {query.isPending ? (
+        <Stack
+          direction="row"
+          spacing={1.5}
+          role="status"
+          sx={{ p: 2, alignItems: "center" }}
         >
-          <div className="flex items-center justify-between">
-            <p className="font-medium">{job.type.replace(/_/g, " ")}</p>
+          <CircularProgress size={16} />
 
-            <AiJobStatusBadge status={job.status} />
-          </div>
+          <Typography variant="body2" color="text.secondary">
+            Loading AI jobs...
+          </Typography>
+        </Stack>
+      ) : query.isError ? (
+        <Stack spacing={1} sx={{ p: 2 }}>
+          <Alert severity="error">{query.error.message}</Alert>
 
-          <p className="text-xs text-muted">
-            Execution: {job.execution}
-            {" · "}
-            Attempts: {job.attempts}
-          </p>
+          <Button
+            size="small"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            Refresh status
+          </Button>
+        </Stack>
+      ) : jobs.length === 0 ? (
+        <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
+          No AI jobs found.
+        </Typography>
+      ) : (
+        <Stack divider={<Divider flexItem />}>
+          {jobs.map((job) => (
+            <Box key={job.id} sx={{ px: 2, py: 1.5 }}>
+              <Stack
+                direction="row"
+                spacing={1}
+                sx={{
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                }}
+              >
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {jobLabels[job.type]}
+                </Typography>
 
-          {job.errorCode && (
-            <p className="text-sm text-danger">{job.errorCode}</p>
-          )}
+                <AiJobStatusBadge status={job.status} />
+              </Stack>
 
-          {canManage && job.status === "FAILED" && (
-            <RetryAiJobAction
-              job={job}
-              userId={userId}
-              ticketId={ticketId}
-              blocked={job.type === "REPLY_DRAFT" && hasActiveReplyDraftJob}
-            />
-          )}
-        </div>
-      ))}
-    </section>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ display: "block", mt: 0.5 }}
+              >
+                Execution {job.execution}
+                {" · "}
+                Attempts {job.attempts}
+              </Typography>
+
+              {job.errorCode && (
+                <Typography
+                  variant="caption"
+                  color="error.main"
+                  sx={{ display: "block", mt: 1 }}
+                >
+                  {job.errorCode}
+                </Typography>
+              )}
+
+              {canManage && job.status === "FAILED" && (
+                <Box sx={{ mt: 1.5 }}>
+                  <RetryAiJobAction
+                    job={job}
+                    userId={userId}
+                    ticketId={ticketId}
+                    blocked={
+                      job.type === "REPLY_DRAFT" && hasActiveReplyDraftJob
+                    }
+                  />
+                </Box>
+              )}
+            </Box>
+          ))}
+        </Stack>
+      )}
+
+      {!query.isError && query.data?.meta.hasMore && (
+        <>
+          <Divider />
+
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: "block", px: 2, py: 1 }}
+          >
+            Showing {jobs.length} most recent jobs.
+          </Typography>
+        </>
+      )}
+    </Paper>
   );
 }
