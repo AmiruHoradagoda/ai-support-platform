@@ -1,7 +1,24 @@
+"use client";
+
 import Link from "next/link";
 
+import Paper from "@mui/material/Paper";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableContainer from "@mui/material/TableContainer";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
+import Typography from "@mui/material/Typography";
+import MuiLink from "@mui/material/Link";
+
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+
 import type { TicketQueueItem } from "../types";
+
 import { TicketStatusBadge } from "./ticket-status-badge";
+import { TicketPriorityBadge } from "./ticket-priority-badge";
 
 type Props = {
   tickets: TicketQueueItem[];
@@ -9,77 +26,106 @@ type Props = {
   onClaim?: (ticketId: string) => void;
   claimingTicketId?: string;
 };
+
 export function TicketQueueTable({
   tickets,
-  onClaim,
   workspace = "agent",
+  onClaim,
   claimingTicketId,
 }: Props) {
-  return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-border bg-background">
-          <tr>
-            <th className="p-4">Subject</th>
-            <th className="p-4">Customer</th>
-            <th className="p-4">Status</th>
-            <th className="p-4">Priority</th>
-            <th className="p-4">Category</th>
-            <th className="p-4">Assigned Agent</th>
-            {onClaim && <th className="p-4">Actions</th>}
-          </tr>
-        </thead>
+  const showClaim = workspace === "agent" && Boolean(onClaim);
 
-        <tbody>
+  return (
+    <TableContainer component={Paper} variant="outlined">
+      <Table
+        size="small"
+        aria-label="Support ticket queue"
+        sx={{ minWidth: 900 }}
+      >
+        <TableHead>
+          <TableRow>
+            <TableCell>Subject</TableCell>
+            <TableCell>Customer</TableCell>
+            <TableCell>Status</TableCell>
+            <TableCell>Priority</TableCell>
+            <TableCell>Category</TableCell>
+            <TableCell>Assigned Agent</TableCell>
+
+            {showClaim && <TableCell align="right">Actions</TableCell>}
+          </TableRow>
+        </TableHead>
+
+        <TableBody>
           {tickets.map((ticket) => (
-            <tr
-              key={ticket.id}
-              className="border-b border-border last:border-0"
-            >
-              <td className="p-4 font-medium">
-                <Link
+            <TableRow key={ticket.id} hover>
+              {/* Subject */}
+              <TableCell sx={{ py: 2, minWidth: 180 }}>
+                <MuiLink
+                  component={Link}
                   href={`/${workspace}/tickets/${ticket.id}`}
-                  className="text-primary hover:underline"
+                  underline="hover"
+                  sx={{ fontWeight: 500, overflowWrap: "anywhere" }}
                 >
                   {ticket.subject}
-                </Link>
-              </td>
+                </MuiLink>
+              </TableCell>
 
-              <td className="p-4">{ticket.customer.name}</td>
+              {/* Customer */}
+              <TableCell>{ticket.customer.name}</TableCell>
 
-              <td className="p-4">
+              {/* Status */}
+              <TableCell>
                 <TicketStatusBadge status={ticket.status} />
-              </td>
+              </TableCell>
 
-              <td className="p-4">{ticket.priority}</td>
+              {/* Priority */}
+              <TableCell>
+                <TicketPriorityBadge priority={ticket.priority} />
+              </TableCell>
 
-              <td className="p-4">{ticket.category.replace(/_/g, " ")}</td>
+              {/* Category */}
+              <TableCell>{ticket.category.replace(/_/g, " ")}</TableCell>
 
-              <td className="p-4">
-                {ticket.assignedAgent?.name ?? "Unassigned"}
+              {/* Assignment */}
+              <TableCell>
+                {ticket.assignedAgent ? (
+                  <>
+                    <Typography variant="body2">
+                      {ticket.assignedAgent.name}
+                    </Typography>
 
-                {ticket.assignedAgent?.active === false && (
-                  <p className="text-xs text-danger">Inactive agent</p>
+                    {!ticket.assignedAgent.active && (
+                      <Typography variant="caption" color="error">
+                        Inactive agent
+                      </Typography>
+                    )}
+                  </>
+                ) : (
+                  <Badge variant="default">Unassigned</Badge>
                 )}
-              </td>
-              {onClaim && (
-                <td className="p-4">
-                  {!ticket.assignedAgent && ticket.status !== "CLOSED" && (
-                    <button
+              </TableCell>
+
+              {/* Claim Action */}
+              {showClaim && (
+                <TableCell align="right">
+                  {!ticket.assignedAgent && ticket.status !== "CLOSED" ? (
+                    <Button
                       type="button"
                       disabled={claimingTicketId !== undefined}
+                      isLoading={claimingTicketId === ticket.id}
                       onClick={() => onClaim?.(ticket.id)}
-                      className="rounded-md bg-primary px-3 py-2 text-white disabled:opacity-50"
                     >
-                      {claimingTicketId === ticket.id ? "Claiming..." : "Claim"}
-                    </button>
+                      Claim
+                    </Button>
+                  ) : (
+                    <Typography color="text.secondary">—</Typography>
                   )}
-                </td>
+                </TableCell>
               )}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </TableContainer>
   );
 }

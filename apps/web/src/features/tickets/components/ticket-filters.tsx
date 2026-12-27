@@ -1,9 +1,7 @@
 "use client";
 
-import Paper from "@mui/material/Paper";
 import Select from "@mui/material/Select";
 
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -90,83 +88,67 @@ export function TicketFilters({
 
   return (
     <form
+      className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
-
         onApply(new FormData(event.currentTarget));
       }}
     >
-      <Paper
-        variant="outlined"
-        className="grid grid-cols-1 items-end gap-4
-          p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-      >
-        {/* Search */}
-        <div className="space-y-2 sm:col-span-2">
-          <label htmlFor="ticket-filter-search" className="text-sm font-medium">
-            Search
-          </label>
+      <input type="hidden" name="search" value={params.search ?? ""} />
 
-          <Input
-            id="ticket-filter-search"
-            name="search"
-            placeholder="Search tickets"
-            defaultValue={params.search ?? ""}
-            maxLength={150}
-          />
-        </div>
+      {fields.map((field) => {
+        const inputId = `ticket-filter-${field.name}`;
 
-        {/* Filter Fields */}
-        {fields.map((field) => {
-          const inputId = `ticket-filter-${field.name}`;
+        return (
+          <div key={field.name} className="space-y-1.5">
+            <label htmlFor={inputId} className="text-sm font-medium">
+              {field.label}
+            </label>
 
-          return (
-            <div key={field.name} className="space-y-2">
-              <label htmlFor={inputId} className="text-sm font-medium">
-                {field.label}
-              </label>
+            <Select
+              native
+              fullWidth
+              size="small"
+              defaultValue={field.value}
+              inputProps={{
+                id: inputId,
+                name: field.name,
+              }}
+            >
+              {field.allLabel && <option value="">{field.allLabel}</option>}
 
-              <Select
-                native
-                fullWidth
-                size="small"
-                defaultValue={field.value}
-                inputProps={{
-                  id: inputId,
-                  name: field.name,
-                }}
-              >
-                {field.allLabel && <option value="">{field.allLabel}</option>}
+              {field.values.map((value) => (
+                <option key={value} value={value}>
+                  {optionLabels[value] ?? value.replace(/_/g, " ")}
+                </option>
+              ))}
+            </Select>
+          </div>
+        );
+      })}
 
-                {field.values.map((value) => (
-                  <option key={value} value={value}>
-                    {optionLabels[value] ?? value.replace(/_/g, " ")}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          );
-        })}
+      <div className="space-y-2 pt-4">
+        <Button type="submit" className="w-full">
+          Apply filters
+        </Button>
 
-        {/* Actions */}
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={(event) => {
-              event.currentTarget.form?.reset();
+        <Button
+          type="button"
+          variant="ghost"
+          className="w-full"
+          onClick={(event) => {
+            event.currentTarget.form?.reset();
 
-              onApply(new FormData());
-            }}
-          >
-            Clear
-          </Button>
+            const formData = new FormData();
 
-          <Button type="submit" className="flex-1">
-            Apply filters
-          </Button>
-        </div>
-      </Paper>
+            formData.set("search", params.search ?? "");
+
+            onApply(formData);
+          }}
+        >
+          Reset filters
+        </Button>
+      </div>
     </form>
   );
 }

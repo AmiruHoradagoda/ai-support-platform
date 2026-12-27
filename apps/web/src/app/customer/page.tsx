@@ -9,7 +9,7 @@ import { useMyTickets } from "@/features/tickets/hooks/use-my-tickets";
 import { TicketTable } from "@/features/tickets/components/ticket-table";
 import { Button } from "@/components/ui/button";
 import { useTicketListParams } from "@/features/tickets/hooks/use-ticket-list-params";
-import { TicketFilters } from "@/features/tickets/components/ticket-filters";
+import { TicketListLayout } from "@/features/tickets/components/ticket-list-layout";
 import MuiButton from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import Pagination from "@mui/material/Pagination";
@@ -60,61 +60,56 @@ function CustomerTicketsContent() {
         </MuiButton>
       </div>
 
-      {/* Filters */}
-      <TicketFilters
-        key={JSON.stringify(params)}
-        params={params}
-        onApply={applyFilters}
-      />
+      <TicketListLayout params={params} onApply={applyFilters}>
+        {/* Ticket List */}
+        {isUserError ? (
+          <ErrorState message="Unable to load your account." />
+        ) : !userId || isPending ? (
+          <LoadingState message="Loading tickets..." />
+        ) : isError ? (
+          <ErrorState
+            title="Unable to load tickets"
+            message={error.message}
+            onRetry={() => {
+              if (!isFetching) {
+                void refetch();
+              }
+            }}
+          />
+        ) : data.data.length === 0 ? (
+          <EmptyState
+            title="No matching tickets"
+            message="Create a ticket or adjust your filters."
+          />
+        ) : (
+          <TicketTable tickets={data.data} />
+        )}
 
-      {/* Ticket List */}
-      {isUserError ? (
-        <ErrorState message="Unable to load your account." />
-      ) : !userId || isPending ? (
-        <LoadingState message="Loading tickets..." />
-      ) : isError ? (
-        <ErrorState
-          title="Unable to load tickets"
-          message={error.message}
-          onRetry={() => {
-            if (!isFetching) {
-              void refetch();
-            }
-          }}
-        />
-      ) : data.data.length === 0 ? (
-        <EmptyState
-          title="No matching tickets"
-          message="Create a ticket or adjust your filters."
-        />
-      ) : (
-        <TicketTable tickets={data.data} />
-      )}
+        {/* Pagination */}
+        {userId && data && !isError && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Typography variant="body2" color="text.secondary">
+              Showing {data.data.length} of {data.meta.total} tickets
+            </Typography>
 
-      {/* Pagination */}
-      {userId && data && !isError && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Typography variant="body2" color="text.secondary">
-            Showing {data.data.length} of {data.meta.total} tickets
-          </Typography>
-
-          {data.meta.totalPages > 0 &&
-          data.meta.page <= data.meta.totalPages ? (
-            <Pagination
-              count={data.meta.totalPages}
-              page={data.meta.page}
-              color="primary"
-              shape="rounded"
-              disabled={isFetching}
-              onChange={(_, page) => changePage(page)}
-            />
-          ) : data.meta.page > 1 ? (
-            <Button variant="secondary" onClick={() => changePage(1)}>
-              Return to first page
-            </Button>
-          ) : null}
-        </div>
-      )}
+            {data.meta.totalPages > 0 &&
+            data.meta.page <= data.meta.totalPages ? (
+              <Pagination
+                count={data.meta.totalPages}
+                page={data.meta.page}
+                color="primary"
+                shape="rounded"
+                disabled={isFetching}
+                onChange={(_, page) => changePage(page)}
+              />
+            ) : data.meta.page > 1 ? (
+              <Button variant="secondary" onClick={() => changePage(1)}>
+                Return to first page
+              </Button>
+            ) : null}
+          </div>
+        )}
+      </TicketListLayout>
     </div>
   );
 }
