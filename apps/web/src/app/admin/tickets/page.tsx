@@ -1,10 +1,15 @@
 "use client";
 
-import { LoadingState, ErrorState, EmptyState } from "@/components/ui/feedback";
-
 import { Suspense } from "react";
 
-import { Button } from "@/components/ui/button";
+import {
+  Alert,
+  Button,
+  CircularProgress,
+  Paper,
+  Stack,
+  Typography,
+} from "@mui/material";
 
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 
@@ -12,83 +17,128 @@ import { useTicketQueue } from "@/features/tickets/hooks/use-ticket-queue";
 
 import { useTicketListParams } from "@/features/tickets/hooks/use-ticket-list-params";
 
-import { TicketListLayout } from "@/features/tickets/components/ticket-list-layout";
-
 import { TicketQueueTable } from "@/features/tickets/components/ticket-queue-table";
+
+import { TicketListLayout } from "@/features/tickets/components/ticket-list-layout";
 
 export default function AdminTicketsPage() {
   return (
-    <Suspense fallback={<LoadingState message="Loading tickets..." />}>
+    <Suspense fallback={<LoadingTickets />}>
       <AdminTicketQueueContent />
     </Suspense>
   );
 }
+
 function AdminTicketQueueContent() {
   const { data: user } = useCurrentUser();
 
-  const userId = user?.role === "ADMIN" ? user.id : undefined;
+  const userId = user?.role === "ADMIN" && user.active ? user.id : undefined;
 
   const { params, applyFilters, changePage } = useTicketListParams(true);
 
   const query = useTicketQueue(userId, params);
 
+  const totalPages = Math.max(1, query.data?.meta.totalPages ?? 1);
+
+  if (!userId) return null;
+
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">All Tickets</h1>
+    <Stack spacing={3}>
+      <Typography component="h1" variant="h5" sx={{ fontWeight: 600 }}>
+        All tickets
+      </Typography>
 
       <TicketListLayout params={params} onApply={applyFilters} showAssignment>
-        {query.data && query.isError && (
-          <ErrorState
-            message={query.error.message}
-            onRetry={() => void query.refetch()}
-          />
-        )}
-        {query.isPending ? (
-          <LoadingState message="Loading tickets..." />
-        ) : query.isError && !query.data ? (
-          <ErrorState
-            message={query.error.message}
-            onRetry={() => void query.refetch()}
-          />
-        ) : (
-          <>
-            <p className="text-sm text-muted">
-              Total tickets: {query.data.meta.total}
-            </p>
+        <Stack spacing={2} sx={{ minWidth: 0 }}>
+          {query.isPending ? (
+            <LoadingTickets />
+          ) : query.isError ? (
+            <Stack spacing={1.5}>
+              <Alert severity="error">{query.error.message}</Alert>
 
-            {query.data.data.length === 0 ? (
-              <EmptyState
-                title="No tickets found"
-                description="Try adjusting your search or filters."
-              />
-            ) : (
-              <TicketQueueTable tickets={query.data.data} workspace="admin" />
-            )}
-
-            <div className="flex items-center justify-between">
               <Button
-                variant="secondary"
+                size="small"
+                disabled={query.isFetching}
+                onClick={() => void query.refetch()}
+              >
+                Try again
+              </Button>
+            </Stack>
+          ) : (
+            <>
+              <Typography variant="caption" color="text.secondary">
+                {query.data.meta.total} matching tickets
+              </Typography>
+
+              {query.data.data.length === 0 ? (
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: 5,
+                    textAlign: "center",
+                  }}
+                >
+                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                    No tickets found
+                  </Typography>
+                </Paper>
+              ) : (
+                <TicketQueueTable tickets={query.data.data} workspace="admin" />
+              )}
+            </>
+          )}
+
+          {(params.page > 1 || totalPages > 1) && (
+            <Stack
+              direction="row"
+              sx={{ alignItems: "center", justifyContent: "space-between" }}
+            >
+              <Button
+                size="small"
+                variant="outlined"
                 disabled={params.page <= 1}
                 onClick={() => changePage(params.page - 1)}
               >
                 Previous
               </Button>
 
-              <p className="text-sm text-muted">
-                Page {params.page} of {Math.max(1, query.data.meta.totalPages)}
-              </p>
+              <Typography variant="caption" color="text.secondary">
+                {query.data
+                  ? `Page ${params.page} of ${totalPages}`
+                  : `Page ${params.page}`}
+              </Typography>
 
               <Button
-                variant="secondary"
-                disabled={params.page >= query.data.meta.totalPages}
+                size="small"
+                variant="outlined"
+                disabled={
+                  query.isFetching || !query.data || params.page >= totalPages
+                }
                 onClick={() => changePage(params.page + 1)}
               >
                 Next
               </Button>
-            </div>
-          </>
-        )}
+            </Stack>
+          )}
+        </Stack>
       </TicketListLayout>
-    </div>
+    </Stack>
+  );
+}
+
+function LoadingTickets() {
+  return (
+    <Stack
+      direction="row"
+      spacing={1.5}
+      role="status"
+      sx={{ py: 5, justifyContent: "center", alignItems: "center" }}
+    >
+      <CircularProgress size={20} />
+
+      <Typography variant="body2" color="text.secondary">
+        Loading tickets...
+      </Typography>
+    </Stack>
   );
 }

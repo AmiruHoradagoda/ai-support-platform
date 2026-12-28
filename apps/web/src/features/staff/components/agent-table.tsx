@@ -1,4 +1,16 @@
-import { Badge } from "@/components/ui/badge";
+import {
+  Avatar,
+  Box,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from "@mui/material";
+
 import type { Agent } from "../types";
 import { DisableAgentAction } from "./disable-agent-action";
 
@@ -9,43 +21,118 @@ type Props = {
 
 export function AgentTable({ agents, userId }: Props) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-border bg-background">
-          <tr>
-            <th className="p-4">Name</th>
-            <th className="p-4">Email</th>
-            <th className="p-4">Status</th>
-            <th className="p-4">Created At</th>
-            <th className="p-4">Actions</th>
-          </tr>
-        </thead>
+    <TableContainer>
+      <Table size="small" aria-label="Support agents" sx={{ minWidth: 580 }}>
+        <TableHead>
+          <TableRow>
+            <TableCell>Agent</TableCell>
+            <TableCell>Status</TableCell>
+            <TableCell>Created</TableCell>
+            <TableCell align="right">Actions</TableCell>
+          </TableRow>
+        </TableHead>
 
-        <tbody>
-          {agents.map((agent) => (
-            <tr key={agent.id} className="border-b border-border last:border-0">
-              <td className="p-4 font-medium">{agent.name}</td>
+        <TableBody>
+          {agents.map((agent) => {
+            const initials = agent.name
+              .trim()
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((part) => part.charAt(0).toUpperCase())
+              .join("");
 
-              <td className="p-4">{agent.email}</td>
+            return (
+              <TableRow key={agent.id} hover>
+                <TableCell>
+                  <Stack
+                    direction="row"
+                    spacing={1.5}
+                    sx={{ alignItems: "center" }}
+                  >
+                    <Avatar
+                      sx={{
+                        width: 32,
+                        height: 32,
+                        fontSize: 12,
+                        bgcolor: "action.selected",
+                        color: "text.secondary",
+                      }}
+                    >
+                      {initials}
+                    </Avatar>
 
-              <td className="p-4">
-                <Badge variant={agent.active ? "success" : "default"}>
-                  {agent.active ? "Active" : "Disabled"}
-                </Badge>
-              </td>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        {agent.name}
+                      </Typography>
 
-              <td className="p-4">
-                {new Date(agent.createdAt).toLocaleDateString()}
-              </td>
-              <td className="p-4">
-                {agent.active && (
-                  <DisableAgentAction userId={userId} agentId={agent.id} />
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        {agent.email}
+                      </Typography>
+                    </Box>
+                  </Stack>
+                </TableCell>
+
+                <TableCell>
+                  <Stack
+                    direction="row"
+                    spacing={0.75}
+                    sx={{ alignItems: "center" }}
+                  >
+                    <Box
+                      sx={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: "50%",
+                        bgcolor: agent.active
+                          ? "success.main"
+                          : "text.disabled",
+                      }}
+                    />
+
+                    <Typography
+                      variant="caption"
+                      color={agent.active ? "success.main" : "text.secondary"}
+                    >
+                      {agent.active ? "Active" : "Disabled"}
+                    </Typography>
+                  </Stack>
+                </TableCell>
+
+                <TableCell>
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ whiteSpace: "nowrap" }}
+                  >
+                    {new Date(agent.createdAt).toLocaleDateString()}
+                  </Typography>
+                </TableCell>
+
+                <TableCell align="right">
+                  {agent.active ? (
+                    <DisableAgentAction
+                      userId={userId}
+                      agentId={agent.id}
+                      agentName={agent.name}
+                    />
+                  ) : (
+                    <Typography variant="caption" color="text.disabled">
+                      —
+                    </Typography>
+                  )}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </TableContainer>
   );
 }

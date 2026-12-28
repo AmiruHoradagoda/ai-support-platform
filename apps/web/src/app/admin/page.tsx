@@ -1,19 +1,26 @@
 "use client";
 
-import { LoadingState, ErrorState, EmptyState } from "@/components/ui/feedback";
-
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Divider,
+  Paper,
+  Stack,
+  Typography,
+} from "@mui/material";
 
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 
 import { useAgents } from "@/features/staff/hooks/use-agents";
 import { AgentTable } from "@/features/staff/components/agent-table";
 import { AgentFilters } from "@/features/staff/components/agent-filters";
+import { CreateAgentForm } from "@/features/staff/components/create-agent-form";
 
 import type { AgentListParams } from "@/features/staff/types";
-import { CreateAgentForm } from "@/features/staff/components/create-agent-form";
 
 export default function AdminPage() {
   const { data: user } = useCurrentUser();
@@ -27,73 +34,135 @@ export default function AdminPage() {
 
   const query = useAgents(userId, params);
 
+  if (!userId) return null;
+
+  const total = query.data?.meta.total ?? 0;
+
+  const totalPages = Math.max(1, query.data?.meta.totalPages ?? 1);
+
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Support Agents</h1>
+    <Stack spacing={3}>
+      {/* Page heading */}
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        spacing={2}
+        sx={{
+          alignItems: { xs: "stretch", sm: "center" },
+          justifyContent: "space-between",
+        }}
+      >
+        <Typography component="h1" variant="h5" sx={{ fontWeight: 600 }}>
+          Support agents
+        </Typography>
 
-      <AgentFilters params={params} onApply={setParams} />
-      {userId && <CreateAgentForm userId={userId} />}
-      {query.data && query.isError && (
-        <ErrorState
-          message={query.error.message}
-          onRetry={() => void query.refetch()}
-        />
-      )}
-      {query.isPending ? (
-        <LoadingState message="Loading agents..." />
-      ) : query.isError && !query.data ? (
-        <ErrorState
-          message={query.error.message}
-          onRetry={() => void query.refetch()}
-        />
-      ) : (
-        <>
-          <p className="text-sm text-muted">
-            Total agents: {query.data.meta.total}
-          </p>
+        <CreateAgentForm userId={userId} />
+      </Stack>
 
-          {query.data.data.length === 0 ? (
-            <EmptyState
-              title="No agents found"
-              description="Try adjusting your search or filters."
-            />
-          ) : (
-            userId && <AgentTable agents={query.data.data} userId={userId} />
+      {/* Agent management table */}
+      <Paper
+        variant="outlined"
+        sx={{
+          minWidth: 0,
+          overflow: "hidden",
+        }}
+      >
+        <Stack spacing={2} sx={{ p: 2 }}>
+          <AgentFilters params={params} onApply={setParams} />
+
+          {query.isSuccess && (
+            <Typography variant="caption" color="text.secondary">
+              {total} matching {total === 1 ? "agent" : "agents"}
+            </Typography>
           )}
+        </Stack>
 
-          <div className="flex items-center justify-between">
+        <Divider />
+
+        {query.isPending ? (
+          <Stack
+            direction="row"
+            spacing={1.5}
+            role="status"
+            sx={{ p: 5, alignItems: "center", justifyContent: "center" }}
+          >
+            <CircularProgress size={20} />
+
+            <Typography variant="body2" color="text.secondary">
+              Loading agents...
+            </Typography>
+          </Stack>
+        ) : query.isError ? (
+          <Stack spacing={2} sx={{ p: 2 }}>
+            <Alert severity="error">{query.error.message}</Alert>
+
             <Button
-              variant="secondary"
-              disabled={params.page <= 1}
-              onClick={() =>
-                setParams((previous) => ({
-                  ...previous,
-                  page: previous.page - 1,
-                }))
-              }
+              size="small"
+              disabled={query.isFetching}
+              onClick={() => void query.refetch()}
             >
-              Previous
+              Try again
             </Button>
+          </Stack>
+        ) : query.data.data.length === 0 ? (
+          <Box sx={{ p: 5, textAlign: "center" }}>
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+              No agents found
+            </Typography>
+          </Box>
+        ) : (
+          <AgentTable agents={query.data.data} userId={userId} />
+        )}
 
-            <p className="text-sm text-muted">
-              Page {params.page} of {Math.max(1, query.data.meta.totalPages)}
-            </p>
+        {/* Pagination */}
+        {(params.page > 1 || totalPages > 1) && (
+          <>
+            <Divider />
 
-            <Button
-              variant="secondary"
-              disabled={params.page >= query.data.meta.totalPages}
-              onClick={() =>
-                setParams((previous) => ({
-                  ...previous,
-                  page: previous.page + 1,
-                }))
-              }
+            <Stack
+              direction="row"
+              sx={{
+                p: 1.5,
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
             >
-              Next
-            </Button>
-          </div>
-        </>
-      )}
-    </div>
+              <Button
+                size="small"
+                disabled={params.page <= 1}
+                onClick={() =>
+                  setParams((prev) => ({
+                    ...prev,
+                    page: prev.page - 1,
+                  }))
+                }
+              >
+                Previous
+              </Button>
+
+              <Typography variant="caption" color="text.secondary">
+                {query.data
+                  ? `Page ${params.page} of ${totalPages}`
+                  : `Page ${params.page}`}
+              </Typography>
+
+              <Button
+                size="small"
+                disabled={
+                  query.isFetching || !query.data || params.page >= totalPages
+                }
+                onClick={() =>
+                  setParams((prev) => ({
+                    ...prev,
+                    page: prev.page + 1,
+                  }))
+                }
+              >
+                Next
+              </Button>
+            </Stack>
+          </>
+        )}
+      </Paper>
+    </Stack>
   );
 }
