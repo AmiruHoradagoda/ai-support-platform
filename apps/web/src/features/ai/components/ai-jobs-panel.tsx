@@ -1,12 +1,13 @@
 "use client";
 
+import { useId } from "react";
+
 import {
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
   Alert,
   Box,
-  Button,
-  CircularProgress,
-  Divider,
-  Paper,
   Stack,
   Typography,
 } from "@mui/material";
@@ -21,15 +22,17 @@ type Props = {
   canManage: boolean;
 };
 
-const jobLabels = {
-  TRIAGE: "Ticket triage",
-  REPLY_DRAFT: "Reply draft",
-} as const;
-
 export function AiJobsPanel({ userId, ticketId, canManage }: Props) {
-  const query = useAiJobs(userId, ticketId);
+  const id = useId();
 
+  const query = useAiJobs(userId, ticketId);
   const jobs = query.data?.data ?? [];
+
+  const activeCount = jobs.filter(
+    (job) => job.status === "QUEUED" || job.status === "RUNNING",
+  ).length;
+
+  const failedCount = jobs.filter((job) => job.status === "FAILED").length;
 
   const hasActiveReplyDraftJob = jobs.some(
     (job) =>
@@ -38,114 +41,86 @@ export function AiJobsPanel({ userId, ticketId, canManage }: Props) {
   );
 
   return (
-    <Paper variant="outlined">
-      <Box sx={{ px: 2, py: 1.5 }}>
-        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-          Recent AI jobs
-        </Typography>
-      </Box>
+    <Accordion disableGutters elevation={0} variant="outlined">
+      <AccordionSummary
+        id={`${id}-header`}
+        aria-controls={`${id}-content`}
+        expandIcon={<span aria-hidden="true">⌄</span>}
+      >
+        <Stack spacing={0.5}>
+          <Typography variant="subtitle2">Recent AI Jobs</Typography>
 
-      <Divider />
-
-      {query.isPending ? (
-        <Stack
-          direction="row"
-          spacing={1.5}
-          role="status"
-          sx={{ p: 2, alignItems: "center" }}
-        >
-          <CircularProgress size={16} />
-
-          <Typography variant="body2" color="text.secondary">
-            Loading AI jobs...
+          <Typography variant="caption" color="text.secondary">
+            {query.isPending
+              ? "Loading..."
+              : query.isError
+                ? "Unable to load jobs"
+                : `${activeCount} active · ${failedCount} failed`}
           </Typography>
         </Stack>
-      ) : query.isError ? (
-        <Stack spacing={1} sx={{ p: 2 }}>
-          <Alert severity="error">{query.error.message}</Alert>
+      </AccordionSummary>
 
-          <Button
-            size="small"
-            disabled={query.isFetching}
-            onClick={() => void query.refetch()}
-          >
-            Refresh status
-          </Button>
-        </Stack>
-      ) : jobs.length === 0 ? (
-        <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
-          No AI jobs found.
-        </Typography>
-      ) : (
-        <Stack divider={<Divider flexItem />}>
-          {jobs.map((job) => (
-            <Box key={job.id} sx={{ px: 2, py: 1.5 }}>
-              <Stack
-                direction="row"
-                spacing={1}
+      <AccordionDetails>
+        <Stack spacing={1.5}>
+          {query.isError && (
+            <Alert severity="error">{query.error.message}</Alert>
+          )}
+
+          {query.isSuccess && jobs.length === 0 && (
+            <Typography variant="body2">No AI jobs available.</Typography>
+          )}
+
+          {query.isSuccess &&
+            jobs.map((job) => (
+              <Box
+                key={job.id}
                 sx={{
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
+                  p: 1.5,
+                  border: 1,
+                  borderColor: "divider",
+                  borderRadius: 1,
                 }}
               >
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {jobLabels[job.type]}
-                </Typography>
+                <Stack spacing={1}>
+                  <Stack
+                    direction="row"
+                    sx={{
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <Typography variant="body2">
+                      {job.type.replace(/_/g, " ")}
+                    </Typography>
 
-                <AiJobStatusBadge status={job.status} />
-              </Stack>
+                    <AiJobStatusBadge status={job.status} />
+                  </Stack>
 
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ display: "block", mt: 0.5 }}
-              >
-                Execution {job.execution}
-                {" · "}
-                Attempts {job.attempts}
-              </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Execution: {job.execution} · Attempts: {job.attempts}
+                  </Typography>
 
-              {job.errorCode && (
-                <Typography
-                  variant="caption"
-                  color="error.main"
-                  sx={{ display: "block", mt: 1 }}
-                >
-                  {job.errorCode}
-                </Typography>
-              )}
+                  {job.errorCode && (
+                    <Typography variant="caption" color="error">
+                      {job.errorCode}
+                    </Typography>
+                  )}
 
-              {canManage && job.status === "FAILED" && (
-                <Box sx={{ mt: 1.5 }}>
-                  <RetryAiJobAction
-                    job={job}
-                    userId={userId}
-                    ticketId={ticketId}
-                    blocked={
-                      job.type === "REPLY_DRAFT" && hasActiveReplyDraftJob
-                    }
-                  />
-                </Box>
-              )}
-            </Box>
-          ))}
+                  {canManage && job.status === "FAILED" && (
+                    <RetryAiJobAction
+                      job={job}
+                      userId={userId}
+                      ticketId={ticketId}
+                      blocked={
+                        job.type === "REPLY_DRAFT" && hasActiveReplyDraftJob
+                      }
+                    />
+                  )}
+                </Stack>
+              </Box>
+            ))}
         </Stack>
-      )}
-
-      {!query.isError && query.data?.meta.hasMore && (
-        <>
-          <Divider />
-
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ display: "block", px: 2, py: 1 }}
-          >
-            Showing {jobs.length} most recent jobs.
-          </Typography>
-        </>
-      )}
-    </Paper>
+      </AccordionDetails>
+    </Accordion>
   );
 }

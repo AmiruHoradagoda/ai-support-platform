@@ -19,7 +19,7 @@ import { useTicketRoom } from "../hooks/use-ticket-room";
 import { useTicketRealtime } from "../hooks/use-ticket-realtime";
 
 import { useMessageHistoryScroll } from "../hooks/use-message-history-scroll";
-
+import { AiReplyDraftHistoryDrawer } from "@/features/ai/components/ai-reply-draft-history-drawer";
 import { MessageBubble } from "./message-bubble";
 import { MessageComposer } from "./message-composer";
 import { RealtimeStatus } from "./realtime-status";
@@ -33,6 +33,7 @@ type Props = {
   canSend: boolean;
   workspaceMode?: boolean;
   canUseAi?: boolean;
+  canViewAiHistory?: boolean;
 };
 
 export function TicketConversation(props: Props) {
@@ -49,6 +50,7 @@ function TicketConversationContent({
   canSend,
   workspaceMode = false,
   canUseAi = false,
+  canViewAiHistory = false,
 }: Props) {
   const isDesktop = useMediaQuery("(min-width: 80rem)");
 
@@ -122,7 +124,13 @@ function TicketConversationContent({
             connected={realtimeReady}
             connecting={realtimeConnecting}
           />
-
+          {canViewAiHistory && (
+            <AiReplyDraftHistoryDrawer
+              userId={userId}
+              ticketId={ticketId}
+              canManage={canSend && canUseAi}
+            />
+          )}
           {isWorkspaceScroll && messages.length > 0 && (
             <Button
               size="small"

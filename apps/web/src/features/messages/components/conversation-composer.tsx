@@ -17,8 +17,7 @@ import { useAiJobDetails } from "@/features/ai/hooks/use-ai-job-details";
 import { useAiSuggestions } from "@/features/ai/hooks/use-ai-suggestions";
 import { useRequestReplyDraft } from "@/features/ai/hooks/use-request-reply-draft";
 
-import { ReplyDraftCard } from "@/features/ai/components/reply-draft-card";
-
+import { InlineReplyDraftEditor } from "@/features/ai/components/inline-reply-draft-editor";
 type Props = {
   userId: string;
   ticketId: string;
@@ -63,8 +62,10 @@ export function ConversationComposer({ userId, ticketId }: Props) {
     !isGenerating &&
     (!jobId ||
       (jobQuery.isSuccess &&
-        (currentJob?.status === "SUCCEEDED" ||
-          currentJob?.status === "FAILED")));
+        (currentJob?.status === "FAILED" ||
+          (currentJob?.status === "SUCCEEDED" &&
+            (draft?.reviewStatus === "REJECTED" ||
+              Boolean(draft?.sentMessage))))));
 
   function generateDraft() {
     if (!canGenerate) return;
@@ -151,7 +152,7 @@ export function ConversationComposer({ userId, ticketId }: Props) {
         )}
 
         {draft && (
-          <ReplyDraftCard
+          <InlineReplyDraftEditor
             key={draft.id}
             suggestion={draft}
             userId={userId}
