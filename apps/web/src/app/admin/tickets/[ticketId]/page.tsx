@@ -1,33 +1,57 @@
 "use client";
 
-import { LoadingState, ErrorState } from "@/components/ui/feedback";
+import { useState } from "react";
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
+import {
+  Alert,
+  Button,
+  Divider,
+  Paper,
+  Stack,
+  Tab,
+  Tabs,
+  Typography,
+} from "@mui/material";
+
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
+
 import { useTicketDetails } from "@/features/tickets/hooks/use-ticket-details";
 
 import { TicketDetailsCard } from "@/features/tickets/components/ticket-details-card";
+
 import { TicketAssignmentControl } from "@/features/tickets/components/ticket-assignment-control";
+
 import { TicketStatusControl } from "@/features/tickets/components/ticket-status-control";
+
 import { TicketClassificationControl } from "@/features/tickets/components/ticket-classification-control";
+
 import { TicketActivityTimeline } from "@/features/tickets/components/ticket-activity-timeline";
 
 import { TicketConversation } from "@/features/messages/components/ticket-conversation";
 
 import { AiJobsPanel } from "@/features/ai/components/ai-jobs-panel";
+
 import { AiTriagePanel } from "@/features/ai/components/ai-triage-panel";
+
 import { AiReplyDraftPanel } from "@/features/ai/components/ai-reply-draft-panel";
+
+import { LoadingState } from "@/components/ui/feedback";
+
+type TabValue = "ai" | "manage" | "activity";
 
 export default function AdminTicketDetailsPage() {
   const { ticketId } = useParams<{
     ticketId: string;
   }>();
 
+  const [activeTab, setActiveTab] = useState<TabValue>("ai");
+
   const { data: user } = useCurrentUser();
 
-  const userId = user?.role === "ADMIN" ? user.id : undefined;
+  const userId = user?.role === "ADMIN" && user.active ? user.id : undefined;
 
   const query = useTicketDetails(userId, ticketId);
 
@@ -35,12 +59,19 @@ export default function AdminTicketDetailsPage() {
     return <LoadingState message="Loading ticket..." />;
   }
 
-  if (query.isError && !query.data) {
+  if (query.isError) {
     return (
-      <ErrorState
-        message={query.error.message}
-        onRetry={() => void query.refetch()}
-      />
+      <Stack spacing={2}>
+        <Link href="/admin/tickets" className="text-sm text-primary">
+          Back to all tickets
+        </Link>
+
+        <Alert severity="error">{query.error.message}</Alert>
+
+        <Button variant="outlined" onClick={() => void query.refetch()}>
+          Retry
+        </Button>
+      </Stack>
     );
   }
 
@@ -49,62 +80,142 @@ export default function AdminTicketDetailsPage() {
   const canManage = ticket.status !== "CLOSED";
 
   return (
-    <div className="space-y-6">
-      <Link href="/admin/tickets" className="text-primary hover:underline">
-        Back to All Tickets
+    <Stack spacing={2}>
+      <Link
+        href="/admin/tickets"
+        className="text-sm text-primary hover:underline"
+      >
+        ← Back to all tickets
       </Link>
 
-      {query.isError && (
-        <ErrorState
-          message={query.error.message}
-          onRetry={() => void query.refetch()}
-        />
-      )}
-      <TicketDetailsCard ticket={ticket} />
+      <div
+        className="
+          grid grid-cols-1 items-start gap-4
+          xl:grid-cols-[minmax(0,1fr)_360px]
+        "
+      >
+        {/* Main content */}
+        <div className="min-w-0 space-y-4">
+          <TicketDetailsCard ticket={ticket} />
 
-      <TicketAssignmentControl
-        key={ticket.id}
-        ticket={ticket}
-        userId={userId}
-      />
+          <TicketConversation
+            key={`conversation-${ticket.id}`}
+            userId={userId}
+            ticketId={ticket.id}
+            canSend={canManage}
+          />
+        </div>
 
-      <TicketConversation
-        key={`conversation-${ticket.id}`}
-        userId={userId}
-        ticketId={ticket.id}
-        canSend={canManage}
-      />
+        {/* Admin tools */}
+        <div className="min-w-0 space-y-4">
+          <TicketAssignmentControl
+            key={`assignment-${ticket.id}`}
+            ticket={ticket}
+            userId={userId}
+          />
 
-      <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
-        <h2 className="text-lg font-semibold">Ticket Management</h2>
+          <Paper variant="outlined">
+            <Tabs
+              value={activeTab}
+              onChange={(_, value: TabValue) => setActiveTab(value)}
+              variant="fullWidth"
+              aria-label="Admin ticket tools"
+            >
+              <Tab
+                label="AI"
+                value="ai"
+                id="admin-tab-ai"
+                aria-controls="admin-panel-ai"
+              />
 
-        <TicketStatusControl ticket={ticket} userId={userId} />
+              <Tab
+                label="Manage"
+                value="manage"
+                id="admin-tab-manage"
+                aria-controls="admin-panel-manage"
+              />
 
-        <hr className="border-border" />
+              <Tab
+                label="Activity"
+                value="activity"
+                id="admin-tab-activity"
+                aria-controls="admin-panel-activity"
+              />
+            </Tabs>
+          </Paper>
 
-        <TicketClassificationControl ticket={ticket} userId={userId} />
-      </section>
+          {/* AI tab */}
+          <div
+            hidden={activeTab !== "ai"}
+            role="tabpanel"
+            id="admin-panel-ai"
+            aria-labelledby="admin-tab-ai"
+          >
+            <Stack spacing={2}>
+              <AiJobsPanel
+                key={`jobs-${ticket.id}`}
+                userId={userId}
+                ticketId={ticket.id}
+                canManage={canManage}
+              />
 
-      <AiJobsPanel userId={userId} ticketId={ticket.id} canManage={canManage} />
+              <AiTriagePanel
+                key={`triage-${ticket.id}`}
+                userId={userId}
+                ticketId={ticket.id}
+                canReview={canManage}
+              />
 
-      <AiTriagePanel
-        userId={userId}
-        ticketId={ticket.id}
-        canReview={canManage}
-      />
+              <AiReplyDraftPanel
+                key={`reply-${ticket.id}`}
+                userId={userId}
+                ticketId={ticket.id}
+                canManage={canManage}
+              />
+            </Stack>
+          </div>
 
-      <AiReplyDraftPanel
-        key={`reply-${ticket.id}`}
-        userId={userId}
-        ticketId={ticket.id}
-        canManage={canManage}
-      />
+          {/* Manage tab */}
+          <div
+            hidden={activeTab !== "manage"}
+            role="tabpanel"
+            id="admin-panel-manage"
+            aria-labelledby="admin-tab-manage"
+          >
+            <Paper variant="outlined" sx={{ p: 2 }}>
+              <Stack spacing={2}>
+                <TicketStatusControl
+                  key={`status-${ticket.id}`}
+                  ticket={ticket}
+                  userId={userId}
+                />
 
-      <TicketActivityTimeline
-        key={`activity-${ticket.id}`}
-        userId={userId}
-        ticketId={ticket.id}
-      />
-    </div>
+                <Divider />
+
+                <TicketClassificationControl
+                  key={`classification-${ticket.id}`}
+                  ticket={ticket}
+                  userId={userId}
+                />
+              </Stack>
+            </Paper>
+          </div>
+
+          {/* Activity tab */}
+          <div
+            hidden={activeTab !== "activity"}
+            role="tabpanel"
+            id="admin-panel-activity"
+            aria-labelledby="admin-tab-activity"
+          >
+            <TicketActivityTimeline
+              key={`activity-${ticket.id}`}
+              userId={userId}
+              ticketId={ticket.id}
+            />
+          </div>
+        </div>
+      </div>
+    </Stack>
   );
 }
