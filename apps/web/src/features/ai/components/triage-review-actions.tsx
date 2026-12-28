@@ -1,10 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { Button } from "@/components/ui/button";
+import {
+  Alert,
+  Button,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
 
 import { TICKET_CATEGORIES, TICKET_PRIORITIES } from "@/features/tickets/types";
 
@@ -38,10 +45,12 @@ export function TriageReviewActions({
   });
 
   return (
-    <div className="space-y-4">
+    <Stack spacing={1.5}>
       {!editing ? (
-        <div className="flex flex-wrap gap-2">
+        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
           <Button
+            variant="contained"
+            size="small"
             disabled={mutation.isPending}
             onClick={() =>
               mutation.mutate({
@@ -54,7 +63,8 @@ export function TriageReviewActions({
           </Button>
 
           <Button
-            variant="secondary"
+            variant="outlined"
+            size="small"
             disabled={mutation.isPending}
             onClick={() => setEditing(true)}
           >
@@ -62,7 +72,9 @@ export function TriageReviewActions({
           </Button>
 
           <Button
-            variant="danger"
+            variant="text"
+            color="error"
+            size="small"
             disabled={mutation.isPending}
             onClick={() =>
               mutation.mutate({
@@ -73,88 +85,130 @@ export function TriageReviewActions({
           >
             Reject
           </Button>
-        </div>
+        </Stack>
       ) : (
-        <form
-          className="space-y-3"
-          onSubmit={form.handleSubmit((input) =>
+        <Stack
+          component="form"
+          spacing={2}
+          onSubmit={form.handleSubmit((input) => {
+            if (mutation.isPending) return;
+
             mutation.mutate({
               action: "edit-triage",
               suggestionId,
               input,
-            }),
-          )}
+            });
+          })}
         >
-          <fieldset disabled={mutation.isPending} className="space-y-3">
-            <label className="block text-sm font-medium">
-              Summary
-              <textarea
-                {...form.register("summary")}
-                rows={4}
-                maxLength={500}
-                className="mt-1 w-full rounded-md border border-border p-2"
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            Edit triage suggestion
+          </Typography>
+
+          <Controller
+            name="summary"
+            control={form.control}
+            render={({ field: { ref, ...field }, fieldState }) => (
+              <TextField
+                {...field}
+                inputRef={ref}
+                label="Summary"
+                multiline
+                minRows={3}
+                maxRows={6}
+                fullWidth
+                disabled={mutation.isPending}
+                error={Boolean(fieldState.error)}
+                helperText={fieldState.error?.message}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 500,
+                  },
+                }}
               />
-            </label>
+            )}
+          />
 
-            <p className="text-xs text-danger">
-              {form.formState.errors.summary?.message}
-            </p>
-
-            <label className="block text-sm font-medium">
-              Category
-              <select
-                {...form.register("category")}
-                className="mt-1 w-full rounded-md border border-border p-2"
+          <Controller
+            name="category"
+            control={form.control}
+            render={({ field: { ref, ...field }, fieldState }) => (
+              <TextField
+                {...field}
+                inputRef={ref}
+                select
+                fullWidth
+                label="Category"
+                disabled={mutation.isPending}
+                error={Boolean(fieldState.error)}
+                helperText={fieldState.error?.message}
               >
                 {TICKET_CATEGORIES.map((category) => (
-                  <option key={category} value={category}>
-                    {category}
-                  </option>
+                  <MenuItem key={category} value={category}>
+                    {category.replace(/_/g, " ")}
+                  </MenuItem>
                 ))}
-              </select>
-            </label>
+              </TextField>
+            )}
+          />
 
-            <label className="block text-sm font-medium">
-              Priority
-              <select
-                {...form.register("priority")}
-                className="mt-1 w-full rounded-md border border-border p-2"
+          <Controller
+            name="priority"
+            control={form.control}
+            render={({ field: { ref, ...field }, fieldState }) => (
+              <TextField
+                {...field}
+                inputRef={ref}
+                select
+                fullWidth
+                label="Priority"
+                disabled={mutation.isPending}
+                error={Boolean(fieldState.error)}
+                helperText={fieldState.error?.message}
               >
                 {TICKET_PRIORITIES.map((priority) => (
-                  <option key={priority} value={priority}>
+                  <MenuItem key={priority} value={priority}>
                     {priority}
-                  </option>
+                  </MenuItem>
                 ))}
-              </select>
-            </label>
+              </TextField>
+            )}
+          />
 
-            <div className="flex gap-2">
-              <Button type="submit">Approve Edited Result</Button>
+          <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
+            <Button
+              type="submit"
+              variant="contained"
+              size="small"
+              disabled={mutation.isPending}
+            >
+              Approve edited result
+            </Button>
 
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  form.reset(result);
-                  setEditing(false);
-                }}
-              >
-                Cancel
-              </Button>
-            </div>
-          </fieldset>
-        </form>
+            <Button
+              type="button"
+              variant="outlined"
+              size="small"
+              disabled={mutation.isPending}
+              onClick={() => {
+                form.reset(result);
+                setEditing(false);
+              }}
+            >
+              Cancel
+            </Button>
+          </Stack>
+        </Stack>
       )}
 
       {mutation.isPending && (
-        <p className="text-sm text-muted">Saving review...</p>
+        <Typography variant="caption" color="text.secondary" role="status">
+          Saving review...
+        </Typography>
       )}
 
       {mutation.isError && (
-        <p role="alert" className="text-sm text-danger">
-          {mutation.error.message}
-        </p>
+        <Alert severity="error">{mutation.error.message}</Alert>
       )}
-    </div>
+    </Stack>
   );
 }
