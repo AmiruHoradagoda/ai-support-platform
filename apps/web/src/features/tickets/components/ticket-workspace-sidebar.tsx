@@ -49,18 +49,36 @@ export function TicketWorkspaceSidebar({
       component="aside"
       aria-label="Ticket workspace sidebar"
       spacing={2}
-      sx={{ minWidth: 0 }}
+      sx={{
+        minWidth: 0,
+        minHeight: 0,
+        "@media (min-width: 80rem)": {
+          flex: 1,
+        },
+      }}
     >
       {/* Assignment remains visible */}
-      {assignment}
+      <Box sx={{ flexShrink: 0 }}>{assignment}</Box>
 
       {canViewInternal && (
-        <Paper variant="outlined" sx={{ overflow: "hidden" }}>
+        <Paper
+          variant="outlined"
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            minHeight: 0,
+            overflow: "hidden",
+            "@media (min-width: 80rem)": {
+              flex: 1,
+            },
+          }}
+        >
           <Tabs
             value={tab}
             onChange={(_, value: SidebarTab) => setTab(value)}
             variant="fullWidth"
             aria-label="Ticket management tabs"
+            sx={{ flexShrink: 0 }}
           >
             <Tab
               label="Manage"
@@ -89,9 +107,10 @@ export function TicketWorkspaceSidebar({
           <Box
             sx={{
               p: 2,
+              minHeight: 0,
 
               "@media (min-width: 80rem)": {
-                maxHeight: "clamp(240px, calc(100dvh - 28rem), 520px)",
+                flex: 1,
                 overflowY: "auto",
                 overscrollBehavior: "contain",
               },

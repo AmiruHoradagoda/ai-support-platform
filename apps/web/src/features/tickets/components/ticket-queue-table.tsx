@@ -65,7 +65,9 @@ export function TicketQueueTable({
                   underline="hover"
                   sx={{ fontWeight: 500, overflowWrap: "anywhere" }}
                 >
-                  {ticket.subject}
+                  {ticket.subject
+                    .toLowerCase()
+                    .replace(/\b\w/g, (character) => character.toUpperCase())}
                 </MuiLink>
 
                 <Typography
@@ -92,6 +94,7 @@ export function TicketQueueTable({
               {/* Category */}
               <TableCell>
                 {ticket.category
+                  .toLowerCase()
                   .replace(/_/g, " ")
                   .replace(/\b\w/g, (character) => character.toUpperCase())}
               </TableCell>

@@ -139,7 +139,10 @@ function TriageResult({ result }: { result: TriageOutput }) {
             variant="body2"
             sx={{ fontWeight: 500, overflowWrap: "anywhere" }}
           >
-            {result.category.replace(/_/g, " ")}
+            {result.category
+              .replace(/_/g, " ")
+              .toLowerCase()
+              .replace(/\b\w/g, (character) => character.toUpperCase())}
           </Typography>
         </Box>
 
@@ -149,7 +152,9 @@ function TriageResult({ result }: { result: TriageOutput }) {
           </Typography>
 
           <Typography variant="body2" sx={{ fontWeight: 500 }}>
-            {result.priority}
+            {result.priority
+              .toLowerCase()
+              .replace(/\b\w/g, (character) => character.toUpperCase())}
           </Typography>
         </Box>
       </Box>

@@ -20,6 +20,15 @@ export function TicketWorkspaceHeader({ ticket }: Props) {
   const isHighPriority =
     ticket.priority === "HIGH" || ticket.priority === "URGENT";
 
+  const formattedCategory = ticket.category
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+
+  const formattedPriority = ticket.priority
+    .toLowerCase()
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+
   return (
     <Paper component="section" variant="outlined" sx={{ p: 2 }}>
       <Stack spacing={1.5}>
@@ -53,7 +62,7 @@ export function TicketWorkspaceHeader({ ticket }: Props) {
           sx={{ alignItems: "center", flexWrap: "wrap" }}
         >
           <Typography variant="body2" color="text.secondary">
-            {ticket.category.replace(/_/g, " ")}
+            {formattedCategory}
           </Typography>
 
           <Typography
@@ -61,7 +70,7 @@ export function TicketWorkspaceHeader({ ticket }: Props) {
             color={isHighPriority ? "error.main" : "text.secondary"}
             sx={{ fontWeight: 500 }}
           >
-            {ticket.priority} priority
+            {formattedPriority} priority
           </Typography>
         </Stack>
 
@@ -129,14 +138,6 @@ export function TicketWorkspaceHeader({ ticket }: Props) {
                 </Typography>
               </Box>
             </Box>
-
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ overflowWrap: "anywhere" }}
-            >
-              Ticket reference: {ticket.id}
-            </Typography>
           </Stack>
         </div>
 

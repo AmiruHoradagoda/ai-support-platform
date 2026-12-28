@@ -23,7 +23,9 @@ export function TicketDetailsCard({ ticket }: { ticket: TicketDetails }) {
             overflowWrap: "anywhere",
           }}
         >
-          {ticket.subject}
+          {ticket.subject
+            .toLowerCase()
+            .replace(/\b\w/g, (character) => character.toUpperCase())}
         </Typography>
 
         <div className="flex flex-wrap gap-2">
