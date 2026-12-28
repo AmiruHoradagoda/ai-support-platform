@@ -1,0 +1,110 @@
+[
+  {
+    "id": "HT001",
+    "subject": "Avatar outline clipped",
+    "description": "The circular outline around avatars is clipped on narrow screens. Names and controls remain readable and all workflows work normally.",
+    "expected": {
+      "category": "BUG",
+      "priority": "LOW"
+    }
+  },
+  {
+    "id": "HT002",
+    "subject": "Saved records are being corrupted across organizations",
+    "description": "Saving an unrelated note silently deletes existing records for customers in multiple regions. Several organizations reproduced active data loss, and the core save workflow cannot be used safely.",
+    "expected": {
+      "category": "BUG",
+      "priority": "URGENT"
+    }
+  },
+  {
+    "id": "HT003",
+    "subject": "Expired first-use invitation",
+    "description": "The invitation to join our existing team expired before our new colleague used it. Other members can sign in normally; we need help obtaining a replacement invitation.",
+    "expected": {
+      "category": "ACCOUNT",
+      "priority": "NORMAL"
+    }
+  },
+  {
+    "id": "HT004",
+    "subject": "Approval permissions unexpectedly removed",
+    "description": "All operators in one organization lost their approval permissions even though their roles were not changed. Critical daily approvals are blocked, while other organizations remain unaffected.",
+    "expected": {
+      "category": "ACCOUNT",
+      "priority": "HIGH"
+    }
+  },
+  {
+    "id": "HT005",
+    "subject": "Tax details missing from an issued invoice",
+    "description": "Our issued invoice omits the tax registration information we supplied. The amount charged is correct and access is unaffected; please help us obtain a corrected invoice.",
+    "expected": {
+      "category": "BILLING",
+      "priority": "NORMAL"
+    }
+  },
+  {
+    "id": "HT006",
+    "subject": "Meaning of a metered usage line",
+    "description": "What does the metered usage line on our statement measure? This is a request for an explanation; we are not disputing a charge and nothing is blocked.",
+    "expected": {
+      "category": "BILLING",
+      "priority": "LOW"
+    }
+  },
+  {
+    "id": "HT007",
+    "subject": "Optional keyboard shortcut for copying a view",
+    "description": "Please consider a keyboard shortcut for duplicating a saved view. The existing menu works well, so this would only be a small convenience.",
+    "expected": {
+      "category": "FEATURE_REQUEST",
+      "priority": "LOW"
+    }
+  },
+  {
+    "id": "HT008",
+    "subject": "Request to discuss a new approval workflow",
+    "description": "We need to discuss requirements for a per-project approval workflow that the product does not currently offer. We are planning a future process and can continue using our manual process for now.",
+    "expected": {
+      "category": "FEATURE_REQUEST",
+      "priority": "NORMAL"
+    }
+  },
+  {
+    "id": "HT009",
+    "subject": "Interpretation of an activity timestamp",
+    "description": "Does the date shown in an activity entry refer to when the event occurred or when it was displayed? This is an informational question, with no malfunction or access problem.",
+    "expected": {
+      "category": "GENERAL",
+      "priority": "LOW"
+    }
+  },
+  {
+    "id": "HT010",
+    "subject": "Coordinate an accessible feedback interview",
+    "description": "Please help coordinate a captioned session for an already scheduled product feedback interview. We need organizer assistance arranging the session, rather than a product change or an account fix.",
+    "expected": {
+      "category": "GENERAL",
+      "priority": "NORMAL"
+    }
+  },
+  {
+    "id": "HT011",
+    "subject": "Attachment-only submission cannot be read",
+    "description": "The ticket refers only to an attached scan, but the scan is unavailable in the supplied text. No affected feature, requested action, symptom or impact is described.",
+    "expected": {
+      "category": "UNCATEGORIZED",
+      "priority": "NORMAL"
+    }
+  },
+  {
+    "id": "HT012",
+    "subject": "Reference to a missing discussion",
+    "description": "The forwarded note says to continue the item discussed in a meeting, but the meeting notes and original request are absent. There is no indication whether the item concerns a fault, payment, account or product question.",
+    "expected": {
+      "category": "UNCATEGORIZED",
+      "priority": "NORMAL"
+    }
+  }
+]

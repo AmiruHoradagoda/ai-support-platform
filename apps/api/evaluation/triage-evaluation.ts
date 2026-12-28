@@ -1,13 +1,11 @@
 import 'dotenv/config';
 
 import { createHash } from 'node:crypto';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 
-import { z } from 'zod';
-
-import { TicketCategory, TicketPriority } from '../src/generated/prisma/enums';
+import type { z } from 'zod';
 
 import { loadAiConfig } from '../src/ai/ai.config';
 import { createGeminiClient } from '../src/ai/providers/gemini.client';
@@ -27,20 +25,10 @@ import {
   UsageTrackingProvider,
   type TokenUsage,
 } from './usage-tracking-provider';
-const evaluationCaseSchema = z.strictObject({
-  id: z.string().min(1),
-  subject: z.string().min(1),
-  description: z.string().min(1),
+import { triageDatasetSchema as datasetSchema } from './dataset-schemas';
+import { loadEvaluationDataset } from './evaluation-dataset';
 
-  expected: z.strictObject({
-    category: z.enum(TicketCategory),
-    priority: z.enum(TicketPriority),
-  }),
-});
-
-const datasetSchema = z.array(evaluationCaseSchema).min(1);
-
-type EvaluationCase = z.infer<typeof evaluationCaseSchema>;
+type EvaluationCase = z.infer<typeof datasetSchema>[number];
 
 type EvaluationResult = {
   id: string;
@@ -94,25 +82,8 @@ async function evaluateCase(
   }
 }
 async function main() {
-  const datasetPath = join(__dirname, 'datasets', 'triage.v1.json');
-
-  const rawDataset = await readFile(datasetPath, 'utf8');
-
-  const dataset = datasetSchema.parse(
-    JSON.parse(rawDataset.replace(/^\uFEFF/, '')),
-  );
-
-  const uniqueIds = new Set(dataset.map((item) => item.id));
-
-  if (uniqueIds.size !== dataset.length) {
-    throw new Error('Duplicate evaluation case IDs');
-  }
-
-  const limit = Number(process.argv[2] ?? dataset.length);
-
-  if (!Number.isInteger(limit) || limit < 1 || limit > dataset.length) {
-    throw new Error('Invalid evaluation case limit');
-  }
+  const { datasetFilename, datasetSha256, dataset, limit } =
+    await loadEvaluationDataset('triage.v1.json', datasetSchema);
 
   const config = loadAiConfig();
 
@@ -139,8 +110,8 @@ async function main() {
     createdAt: new Date().toISOString(),
     provider: config.provider,
     model: config.model,
-    dataset: 'triage.v1.json',
-    datasetSha256: createHash('sha256').update(rawDataset).digest('hex'),
+    dataset: datasetFilename,
+    datasetSha256,
     promptSha256: createHash('sha256')
       .update(TRIAGE_SYSTEM_INSTRUCTION)
       .digest('hex'),

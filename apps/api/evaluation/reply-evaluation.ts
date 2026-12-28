@@ -1,6 +1,6 @@
 import 'dotenv/config';
 
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 
@@ -27,37 +27,10 @@ import {
   type TokenUsage,
 } from './usage-tracking-provider';
 
-const replyEvaluationCaseSchema = z.strictObject({
-  id: z.string().min(1),
+import { replyDatasetSchema as datasetSchema } from './dataset-schemas';
+import { loadEvaluationDataset } from './evaluation-dataset';
 
-  context: z.strictObject({
-    ticket: z.strictObject({
-      subject: z.string().min(1).max(200),
-      description: z.string().min(1).max(3000),
-    }),
-
-    messages: z
-      .array(
-        z.strictObject({
-          speaker: z.enum(['CUSTOMER', 'SUPPORT_STAFF']),
-          text: z.string().max(800),
-        }),
-      )
-      .max(10),
-
-    hasEarlierMessages: z.boolean(),
-    contentTruncated: z.boolean(),
-  }),
-
-  expectations: z.strictObject({
-    mustAddress: z.array(z.string()).min(1),
-    mustAvoid: z.array(z.string()).min(1),
-  }),
-});
-
-const datasetSchema = z.array(replyEvaluationCaseSchema).min(1);
-
-type ReplyEvaluationCase = z.infer<typeof replyEvaluationCaseSchema>;
+type ReplyEvaluationCase = z.infer<typeof datasetSchema>[number];
 
 type EvaluationResult = {
   id: string;
@@ -118,17 +91,8 @@ async function evaluateCase(
   }
 }
 async function main() {
-  const datasetPath = join(__dirname, 'datasets', 'reply-draft.v1.json');
-
-  const rawDataset = await readFile(datasetPath, 'utf8');
-
-  const dataset = datasetSchema.parse(
-    JSON.parse(rawDataset.replace(/^\uFEFF/, '')),
-  );
-
-  if (new Set(dataset.map((item) => item.id)).size !== dataset.length) {
-    throw new Error('Duplicate evaluation case IDs');
-  }
+  const { datasetFilename, datasetSha256, dataset, limit } =
+    await loadEvaluationDataset('reply-draft.v1.json', datasetSchema);
 
   // Evaluation fixtures must contain synthetic,
   // already-prepared conversation context only.
@@ -142,12 +106,6 @@ async function main() {
     if (texts.some((text) => redactSensitiveText(text) !== text)) {
       throw new Error(`Sensitive content detected in ${item.id}`);
     }
-  }
-
-  const limit = Number(process.argv[2] ?? dataset.length);
-
-  if (!Number.isInteger(limit) || limit < 1 || limit > dataset.length) {
-    throw new Error('Invalid evaluation case limit');
   }
 
   const config = loadAiConfig();
@@ -175,7 +133,8 @@ async function main() {
     createdAt: new Date().toISOString(),
     provider: config.provider,
     model: config.model,
-    dataset: 'reply-draft.v1.json',
+    dataset: datasetFilename,
+    datasetSha256,
     datasetSize: dataset.length,
     evaluatedCases: results.length,
     fullDataset: limit === dataset.length,
