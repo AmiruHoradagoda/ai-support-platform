@@ -87,6 +87,7 @@ export default function AgentTicketDetailsPage() {
               userId={userId}
               ticketId={ticket.id}
               canSend={isAssignedToMe && ticket.status !== "CLOSED"}
+              workspaceMode
             />
           )}
         </div>

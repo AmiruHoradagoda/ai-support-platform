@@ -87,6 +87,7 @@ export default function AdminTicketDetailsPage() {
             userId={userId}
             ticketId={ticket.id}
             canSend={canManage}
+            workspaceMode
           />
         </div>
 
