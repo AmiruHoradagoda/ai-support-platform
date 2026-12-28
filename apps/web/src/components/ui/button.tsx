@@ -1,41 +1,59 @@
+"use client";
+
 import type { ComponentProps } from "react";
+import MuiButton from "@mui/material/Button";
 
 type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 
-type ButtonProps = ComponentProps<"button"> & {
+type ButtonProps = Omit<ComponentProps<"button">, "color"> & {
   variant?: ButtonVariant;
   isLoading?: boolean;
 };
 
 const variants = {
-  primary: "bg-primary text-primary-foreground hover:bg-blue-700",
-  secondary: "border border-border bg-surface hover:bg-slate-50",
-  danger: "bg-danger text-white hover:bg-red-700",
-  ghost: "hover:bg-slate-100",
-};
+  primary: {
+    variant: "contained",
+    color: "primary",
+  },
+  secondary: {
+    variant: "outlined",
+    color: "secondary",
+  },
+  danger: {
+    variant: "contained",
+    color: "error",
+  },
+  ghost: {
+    variant: "text",
+    color: "inherit",
+  },
+} as const;
 
 export function Button({
   variant = "primary",
   isLoading = false,
   disabled,
   children,
-  className = "",
+  className,
   type = "button",
   ...props
 }: ButtonProps) {
+  const config = variants[variant];
+
   return (
-    <button
+    <MuiButton
       {...props}
+      component="button"
+      variant={config.variant}
+      color={config.color}
       type={type}
       disabled={disabled || isLoading}
-      className={`rounded-lg px-4 py-2 text-sm font-medium
-        transition-colors focus-visible:outline-2
-        focus-visible:outline-offset-2
-        focus-visible:outline-primary
-        disabled:cursor-not-allowed disabled:opacity-50
-        ${variants[variant]} ${className}`}
+      loading={isLoading}
+      loadingPosition="start"
+      aria-busy={isLoading || undefined}
+      className={className}
     >
       {isLoading ? "Please wait..." : children}
-    </button>
+    </MuiButton>
   );
 }

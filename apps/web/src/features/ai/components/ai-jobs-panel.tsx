@@ -1,5 +1,17 @@
 "use client";
 
+import { useId } from "react";
+
+import {
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+  Alert,
+  Box,
+  Stack,
+  Typography,
+} from "@mui/material";
+
 import { useAiJobs } from "../hooks/use-ai-jobs";
 import { AiJobStatusBadge } from "./ai-job-status-badge";
 import { RetryAiJobAction } from "./retry-ai-job-action";
@@ -11,59 +23,104 @@ type Props = {
 };
 
 export function AiJobsPanel({ userId, ticketId, canManage }: Props) {
-  const { data, isPending, isError, error } = useAiJobs(userId, ticketId);
+  const id = useId();
 
-  if (isPending) {
-    return <p>Loading AI jobs...</p>;
-  }
+  const query = useAiJobs(userId, ticketId);
+  const jobs = query.data?.data ?? [];
 
-  if (isError) {
-    return <p className="text-danger">{error.message}</p>;
-  }
-  const hasActiveReplyDraftJob = data.data.some(
+  const activeCount = jobs.filter(
+    (job) => job.status === "QUEUED" || job.status === "RUNNING",
+  ).length;
+
+  const failedCount = jobs.filter((job) => job.status === "FAILED").length;
+
+  const hasActiveReplyDraftJob = jobs.some(
     (job) =>
       job.type === "REPLY_DRAFT" &&
       (job.status === "QUEUED" || job.status === "RUNNING"),
   );
+
   return (
-    <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
-      <h2 className="text-lg font-semibold">Recent AI Jobs</h2>
+    <Accordion disableGutters elevation={0} variant="outlined">
+      <AccordionSummary
+        id={`${id}-header`}
+        aria-controls={`${id}-content`}
+        expandIcon={<span aria-hidden="true">⌄</span>}
+      >
+        <Stack spacing={0.5}>
+          <Typography variant="subtitle2">Recent AI Jobs</Typography>
 
-      {data.data.length === 0 && (
-        <p className="text-sm text-muted">No AI jobs found.</p>
-      )}
+          <Typography variant="caption" color="text.secondary">
+            {query.isPending
+              ? "Loading..."
+              : query.isError
+                ? "Unable to load jobs"
+                : `${activeCount} active · ${failedCount} failed`}
+          </Typography>
+        </Stack>
+      </AccordionSummary>
 
-      {data.data.map((job) => (
-        <div
-          key={job.id}
-          className="space-y-2 rounded-md border border-border p-3"
-        >
-          <div className="flex items-center justify-between">
-            <p className="font-medium">{job.type.replace(/_/g, " ")}</p>
-
-            <AiJobStatusBadge status={job.status} />
-          </div>
-
-          <p className="text-xs text-muted">
-            Execution: {job.execution}
-            {" · "}
-            Attempts: {job.attempts}
-          </p>
-
-          {job.errorCode && (
-            <p className="text-sm text-danger">{job.errorCode}</p>
+      <AccordionDetails>
+        <Stack spacing={1.5}>
+          {query.isError && (
+            <Alert severity="error">{query.error.message}</Alert>
           )}
 
-          {canManage && job.status === "FAILED" && (
-            <RetryAiJobAction
-              job={job}
-              userId={userId}
-              ticketId={ticketId}
-              blocked={job.type === "REPLY_DRAFT" && hasActiveReplyDraftJob}
-            />
+          {query.isSuccess && jobs.length === 0 && (
+            <Typography variant="body2">No AI jobs available.</Typography>
           )}
-        </div>
-      ))}
-    </section>
+
+          {query.isSuccess &&
+            jobs.map((job) => (
+              <Box
+                key={job.id}
+                sx={{
+                  p: 1.5,
+                  border: 1,
+                  borderColor: "divider",
+                  borderRadius: 1,
+                }}
+              >
+                <Stack spacing={1}>
+                  <Stack
+                    direction="row"
+                    sx={{
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <Typography variant="body2">
+                      {job.type.replace(/_/g, " ")}
+                    </Typography>
+
+                    <AiJobStatusBadge status={job.status} />
+                  </Stack>
+
+                  <Typography variant="caption" color="text.secondary">
+                    Execution: {job.execution} · Attempts: {job.attempts}
+                  </Typography>
+
+                  {job.errorCode && (
+                    <Typography variant="caption" color="error">
+                      {job.errorCode}
+                    </Typography>
+                  )}
+
+                  {canManage && job.status === "FAILED" && (
+                    <RetryAiJobAction
+                      job={job}
+                      userId={userId}
+                      ticketId={ticketId}
+                      blocked={
+                        job.type === "REPLY_DRAFT" && hasActiveReplyDraftJob
+                      }
+                    />
+                  )}
+                </Stack>
+              </Box>
+            ))}
+        </Stack>
+      </AccordionDetails>
+    </Accordion>
   );
 }

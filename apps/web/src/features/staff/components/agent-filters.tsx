@@ -1,65 +1,111 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+
+import { Button, MenuItem, Stack, TextField } from "@mui/material";
+
+import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
+
 import type { AgentListParams } from "../types";
 
 type Props = {
   params: AgentListParams;
-
   onApply: (params: AgentListParams) => void;
 };
 
 export function AgentFilters({ params, onApply }: Props) {
+  const [search, setSearch] = useState(params.search ?? "");
+
+  function applyFilters(value: string, active: boolean | undefined) {
+    onApply({
+      page: 1,
+      limit: params.limit,
+      search: value.trim() || undefined,
+      active,
+    });
+  }
+
+  const { schedule, cancel } = useDebouncedCallback<string>((value) => {
+    applyFilters(value, params.active);
+  }, 400);
+
   return (
-    <form
-      className="flex flex-wrap items-end gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-
-        const formData = new FormData(event.currentTarget);
-
-        const search = String(formData.get("search") ?? "").trim();
-
-        const active = formData.get("active");
-
-        onApply({
-          page: 1,
-          limit: params.limit,
-
-          search: search || undefined,
-
-          active:
-            active === "true" ? true : active === "false" ? false : undefined,
-        });
-      }}
+    <Stack
+      direction={{ xs: "column", sm: "row" }}
+      spacing={1.5}
+      sx={{ alignItems: { xs: "stretch", sm: "center" } }}
     >
-      <label className="flex flex-1 flex-col gap-1 text-sm">
-        Search
-        <input
-          name="search"
-          defaultValue={params.search ?? ""}
-          maxLength={100}
-          placeholder="Search name or email"
-          className="rounded-md border border-border p-2"
-        />
-      </label>
+      <TextField
+        size="small"
+        placeholder="Search name or email"
+        value={search}
+        onChange={(event) => {
+          const value = event.target.value;
 
-      <label className="flex flex-col gap-1 text-sm">
-        Status
-        <select
-          name="active"
-          defaultValue={
-            params.active === undefined ? "" : String(params.active)
+          setSearch(value);
+
+          if (!value.trim()) {
+            cancel();
+            applyFilters("", params.active);
+          } else {
+            schedule(value);
           }
-          className="rounded-md border border-border p-2"
-        >
-          <option value="">All statuses</option>
-          <option value="true">Active</option>
-          <option value="false">Disabled</option>
-        </select>
-      </label>
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            cancel();
 
-      <Button type="submit">Apply Filters</Button>
-    </form>
+            applyFilters(search, params.active);
+          }
+        }}
+        slotProps={{
+          htmlInput: {
+            maxLength: 100,
+            "aria-label": "Search support agents",
+          },
+        }}
+        sx={{
+          flex: 1,
+          maxWidth: { sm: 340 },
+        }}
+      />
+
+      <TextField
+        select
+        size="small"
+        label="Status"
+        value={params.active === undefined ? "" : String(params.active)}
+        onChange={(event) => {
+          cancel();
+
+          const value = event.target.value;
+
+          const active =
+            value === "true" ? true : value === "false" ? false : undefined;
+
+          applyFilters(search, active);
+        }}
+        sx={{ minWidth: 150 }}
+      >
+        <MenuItem value="">All statuses</MenuItem>
+
+        <MenuItem value="true">Active</MenuItem>
+
+        <MenuItem value="false">Disabled</MenuItem>
+      </TextField>
+
+      <Button
+        size="small"
+        disabled={!search && params.active === undefined}
+        onClick={() => {
+          cancel();
+          setSearch("");
+          applyFilters("", undefined);
+        }}
+      >
+        Reset
+      </Button>
+    </Stack>
   );
 }

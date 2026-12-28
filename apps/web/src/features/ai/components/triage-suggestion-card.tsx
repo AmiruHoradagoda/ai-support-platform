@@ -1,3 +1,5 @@
+import { Alert, Box, Divider, Paper, Stack, Typography } from "@mui/material";
+
 import type { AiSuggestion } from "../types";
 
 import {
@@ -7,17 +9,20 @@ import {
 
 import { AiReviewStatusBadge } from "./ai-review-status-badge";
 import { TriageReviewActions } from "./triage-review-actions";
+
+type Props = {
+  suggestion: AiSuggestion;
+  userId: string;
+  ticketId: string;
+  canReview: boolean;
+};
+
 export function TriageSuggestionCard({
   suggestion,
   userId,
   ticketId,
   canReview,
-}: {
-  suggestion: AiSuggestion;
-  userId: string;
-  ticketId: string;
-  canReview: boolean;
-}) {
+}: Props) {
   const original = triageOutputSchema.safeParse(suggestion.structuredResult);
 
   const reviewed = triageOutputSchema.safeParse(suggestion.reviewedResult);
@@ -27,66 +32,132 @@ export function TriageSuggestionCard({
     suggestion.reviewStatus === "EDITED";
 
   return (
-    <div className="space-y-4 rounded-lg border border-border p-4">
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold">AI Triage Suggestion</h3>
+    <Paper variant="outlined">
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{
+          px: 2,
+          py: 1.5,
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+          AI triage
+        </Typography>
 
         <AiReviewStatusBadge status={suggestion.reviewStatus} />
-      </div>
+      </Stack>
 
-      <p className="text-xs font-medium text-muted">Original AI Result</p>
+      <Divider />
 
-      {original.success ? (
-        <TriageResult result={original.data} />
-      ) : (
-        <p className="text-sm text-danger">Invalid AI triage result.</p>
-      )}
+      <Stack spacing={2} sx={{ p: 2 }}>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ fontWeight: 600 }}
+        >
+          Original AI result
+        </Typography>
 
-      {isApproved && (
-        <>
-          <hr className="border-border" />
-
-          <p className="text-xs font-medium text-muted">Reviewed Result</p>
-
-          {reviewed.success ? (
-            <TriageResult result={reviewed.data} />
-          ) : (
-            <p className="text-sm text-danger">Invalid reviewed result.</p>
-          )}
-        </>
-      )}
-      {canReview &&
-        suggestion.reviewStatus === "PENDING" &&
-        original.success && (
-          <TriageReviewActions
-            userId={userId}
-            ticketId={ticketId}
-            suggestionId={suggestion.id}
-            result={original.data}
-          />
+        {original.success ? (
+          <TriageResult result={original.data} />
+        ) : (
+          <Alert severity="error">Invalid AI triage result.</Alert>
         )}
-    </div>
+
+        {isApproved && (
+          <>
+            <Divider />
+
+            <Typography
+              variant="caption"
+              color="success.main"
+              sx={{ fontWeight: 600 }}
+            >
+              Reviewed result
+            </Typography>
+
+            {reviewed.success ? (
+              <TriageResult result={reviewed.data} />
+            ) : (
+              <Alert severity="error">Invalid reviewed result.</Alert>
+            )}
+          </>
+        )}
+
+        {canReview &&
+          suggestion.reviewStatus === "PENDING" &&
+          original.success && (
+            <>
+              <Divider />
+
+              <TriageReviewActions
+                userId={userId}
+                ticketId={ticketId}
+                suggestionId={suggestion.id}
+                result={original.data}
+              />
+            </>
+          )}
+      </Stack>
+    </Paper>
   );
 }
 
 function TriageResult({ result }: { result: TriageOutput }) {
   return (
-    <div className="space-y-3">
-      <p className="whitespace-pre-wrap text-sm">{result.summary}</p>
+    <Stack spacing={1.5}>
+      <Typography
+        variant="body2"
+        sx={{
+          whiteSpace: "pre-wrap",
+          overflowWrap: "anywhere",
+          lineHeight: 1.65,
+        }}
+      >
+        {result.summary}
+      </Typography>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-md border border-border p-3">
-          <p className="text-xs text-muted">Category</p>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+          gap: 2,
+          bgcolor: "background.default",
+          borderRadius: 1,
+          p: 1.5,
+        }}
+      >
+        <Box>
+          <Typography variant="caption" color="text.secondary">
+            Category
+          </Typography>
 
-          <p className="font-medium">{result.category.replace(/_/g, " ")}</p>
-        </div>
+          <Typography
+            variant="body2"
+            sx={{ fontWeight: 500, overflowWrap: "anywhere" }}
+          >
+            {result.category
+              .replace(/_/g, " ")
+              .toLowerCase()
+              .replace(/\b\w/g, (character) => character.toUpperCase())}
+          </Typography>
+        </Box>
 
-        <div className="rounded-md border border-border p-3">
-          <p className="text-xs text-muted">Priority</p>
+        <Box>
+          <Typography variant="caption" color="text.secondary">
+            Priority
+          </Typography>
 
-          <p className="font-medium">{result.priority}</p>
-        </div>
-      </div>
-    </div>
+          <Typography variant="body2" sx={{ fontWeight: 500 }}>
+            {result.priority
+              .toLowerCase()
+              .replace(/\b\w/g, (character) => character.toUpperCase())}
+          </Typography>
+        </Box>
+      </Box>
+    </Stack>
   );
 }

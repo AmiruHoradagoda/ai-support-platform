@@ -1,3 +1,5 @@
+import { Alert, Box, Divider, Stack, Typography } from "@mui/material";
+
 import type { AiSuggestion } from "../types";
 
 import { replyDraftOutputSchema } from "../schemas/ai-output.schema";
@@ -6,17 +8,19 @@ import { AiReviewStatusBadge } from "./ai-review-status-badge";
 import { ReplyReviewActions } from "./reply-review-actions";
 import { SendApprovedReplyAction } from "./send-approved-reply-action";
 
+type Props = {
+  suggestion: AiSuggestion;
+  userId: string;
+  ticketId: string;
+  canManage: boolean;
+};
+
 export function ReplyDraftCard({
   suggestion,
   userId,
   ticketId,
   canManage,
-}: {
-  suggestion: AiSuggestion;
-  userId: string;
-  ticketId: string;
-  canManage: boolean;
-}) {
+}: Props) {
   const original = replyDraftOutputSchema.safeParse(
     suggestion.structuredResult,
   );
@@ -26,46 +30,80 @@ export function ReplyDraftCard({
   const isApproved =
     suggestion.reviewStatus === "ACCEPTED" ||
     suggestion.reviewStatus === "EDITED";
+
   const canSend =
     canManage &&
     isApproved &&
     reviewed.success &&
     suggestion.sentMessage === null;
+
+  const isUnchanged =
+    isApproved &&
+    original.success &&
+    reviewed.success &&
+    original.data.draft === reviewed.data.draft;
+
   return (
-    <div className="space-y-3 rounded-lg border border-border p-4">
-      <div className="flex items-center justify-between">
-        <h3 className="font-medium">AI Reply Draft</h3>
+    <Stack spacing={1.5} sx={{ p: 2 }}>
+      {/* Draft metadata */}
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ alignItems: "center", justifyContent: "space-between" }}
+      >
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          Reply draft
+        </Typography>
 
         <AiReviewStatusBadge status={suggestion.reviewStatus} />
-      </div>
+      </Stack>
 
-      <p className="text-xs text-muted">
+      <Typography
+        component="time"
+        dateTime={suggestion.createdAt}
+        variant="caption"
+        color="text.secondary"
+      >
         {new Date(suggestion.createdAt).toLocaleString()}
-      </p>
+      </Typography>
+
+      {/* Original draft */}
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ fontWeight: 500 }}
+      >
+        {isUnchanged ? "Approved reply (unchanged)" : "Original AI draft"}
+      </Typography>
 
       {original.success ? (
-        <p className="whitespace-pre-wrap rounded-md bg-background p-3 text-sm">
-          {original.data.draft}
-        </p>
+        <ReplyText body={original.data.draft} />
       ) : (
-        <p className="text-sm text-danger">Invalid AI reply draft.</p>
+        <Alert severity="error">Invalid AI reply draft.</Alert>
       )}
 
-      {isApproved && (
+      {/* Reviewed draft */}
+      {isApproved && !isUnchanged && (
         <>
-          <h4 className="text-sm font-medium">Reviewed Reply</h4>
+          <Divider />
+
+          <Typography
+            variant="caption"
+            color="success.main"
+            sx={{ fontWeight: 600 }}
+          >
+            Reviewed reply
+          </Typography>
 
           {reviewed.success ? (
-            <p className="whitespace-pre-wrap text-sm">{reviewed.data.draft}</p>
+            <ReplyText body={reviewed.data.draft} />
           ) : (
-            <p className="text-sm text-danger">Invalid reviewed reply.</p>
+            <Alert severity="error">Invalid reviewed reply.</Alert>
           )}
         </>
       )}
 
-      {suggestion.sentMessage && (
-        <p className="text-sm text-green-600">Reply sent to customer.</p>
-      )}
+      {/* Review actions */}
       {canManage &&
         suggestion.reviewStatus === "PENDING" &&
         original.success && (
@@ -76,13 +114,56 @@ export function ReplyDraftCard({
             result={original.data}
           />
         )}
-      {canSend && (
+
+      {/* Send approved reply */}
+      {canSend && reviewed.success && (
         <SendApprovedReplyAction
           userId={userId}
           ticketId={ticketId}
           suggestionId={suggestion.id}
+          reply={reviewed.data.draft}
         />
       )}
-    </div>
+
+      {/* Delivery status */}
+      {suggestion.sentMessage && (
+        <Stack spacing={0.5}>
+          <Typography
+            variant="caption"
+            color="success.main"
+            sx={{ fontWeight: 600 }}
+          >
+            Sent to customer
+          </Typography>
+
+          <Typography variant="caption" color="text.secondary">
+            {new Date(suggestion.sentMessage.createdAt).toLocaleString()}
+          </Typography>
+        </Stack>
+      )}
+    </Stack>
+  );
+}
+
+function ReplyText({ body }: { body: string }) {
+  return (
+    <Box
+      sx={{
+        bgcolor: "background.default",
+        borderRadius: 1,
+        p: 1.5,
+      }}
+    >
+      <Typography
+        variant="body2"
+        sx={{
+          whiteSpace: "pre-wrap",
+          overflowWrap: "anywhere",
+          lineHeight: 1.7,
+        }}
+      >
+        {body}
+      </Typography>
+    </Box>
   );
 }

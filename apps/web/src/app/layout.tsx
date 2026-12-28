@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-
+import { AppRouterCacheProvider } from "@mui/material-nextjs/v16-appRouter";
 import { QueryProvider } from "@/providers/query-provider";
 import { UiStoreProvider } from "@/providers/ui-store-provider";
+import { AppThemeProvider } from "../providers/theme-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,7 +29,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <QueryProvider>
-          <UiStoreProvider>{children}</UiStoreProvider>
+          <AppRouterCacheProvider options={{ enableCssLayer: true }}>
+            <AppThemeProvider>
+              <UiStoreProvider>{children}</UiStoreProvider>{" "}
+            </AppThemeProvider>
+          </AppRouterCacheProvider>
         </QueryProvider>
       </body>
     </html>

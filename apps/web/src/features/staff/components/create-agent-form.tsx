@@ -1,10 +1,23 @@
 "use client";
 
 import { useState } from "react";
+
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { Button } from "@/components/ui/button";
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Snackbar,
+  Stack,
+  TextField,
+} from "@mui/material";
 
 import {
   createAgentSchema,
@@ -13,17 +26,21 @@ import {
 
 import { useCreateAgent } from "../hooks/use-create-agent";
 
-export function CreateAgentForm({ userId }: { userId: string }) {
-  const [feedback, setFeedback] = useState<{
-    kind: "success" | "error";
-    message: string;
-  } | null>(null);
+type Props = {
+  userId: string;
+};
+
+export function CreateAgentForm({ userId }: Props) {
+  const [open, setOpen] = useState(false);
+
+  const [success, setSuccess] = useState(false);
+
+  const [error, setError] = useState<string | null>(null);
 
   const mutation = useCreateAgent(userId);
 
   const form = useForm<CreateAgentFormValues>({
     resolver: zodResolver(createAgentSchema),
-
     defaultValues: {
       name: "",
       email: "",
@@ -31,24 +48,36 @@ export function CreateAgentForm({ userId }: { userId: string }) {
     },
   });
 
+  const isSubmitting = form.formState.isSubmitting || mutation.isPending;
+
+  const { ref: nameRef, ...nameField } = form.register("name");
+
+  const { ref: emailRef, ...emailField } = form.register("email");
+
+  const { ref: passwordRef, ...passwordField } = form.register("password");
+
+  function handleClose() {
+    if (isSubmitting) return;
+
+    form.reset();
+    mutation.reset();
+    setError(null);
+    setOpen(false);
+  }
+
   async function handleCreate(input: CreateAgentFormValues) {
-    setFeedback(null);
+    setError(null);
 
     try {
       await mutation.mutateAsync(input);
 
       form.reset();
-
-      setFeedback({
-        kind: "success",
-        message: "Agent created successfully.",
-      });
+      setOpen(false);
+      setSuccess(true);
     } catch (error) {
-      setFeedback({
-        kind: "error",
-        message:
-          error instanceof Error ? error.message : "Unable to create agent.",
-      });
+      setError(
+        error instanceof Error ? error.message : "Unable to create agent.",
+      );
     } finally {
       form.resetField("password");
       mutation.reset();
@@ -56,67 +85,106 @@ export function CreateAgentForm({ userId }: { userId: string }) {
   }
 
   return (
-    <form
-      noValidate
-      onSubmit={form.handleSubmit(handleCreate)}
-      className="space-y-4 rounded-lg border border-border bg-surface p-4"
-    >
-      <h2 className="text-lg font-semibold">Create Support Agent</h2>
+    <>
+      <Button variant="contained" onClick={() => setOpen(true)}>
+        Create agent
+      </Button>
 
-      <fieldset disabled={form.formState.isSubmitting} className="space-y-3">
-        <label className="block text-sm">
-          Name
-          <input
-            {...form.register("name")}
-            className="mt-1 w-full rounded-md border border-border p-2"
-          />
-          <span className="text-xs text-danger">
-            {form.formState.errors.name?.message}
-          </span>
-        </label>
+      <Dialog
+        open={open}
+        onClose={handleClose}
+        fullWidth
+        maxWidth="xs"
+        aria-labelledby="create-agent-title"
+      >
+        <DialogTitle id="create-agent-title">Create support agent</DialogTitle>
 
-        <label className="block text-sm">
-          Email
-          <input
-            type="email"
-            {...form.register("email")}
-            className="mt-1 w-full rounded-md border border-border p-2"
-          />
-          <span className="text-xs text-danger">
-            {form.formState.errors.email?.message}
-          </span>
-        </label>
-
-        <label className="block text-sm">
-          Initial Password
-          <input
-            type="password"
-            autoComplete="new-password"
-            {...form.register("password")}
-            className="mt-1 w-full rounded-md border border-border p-2"
-          />
-          <span className="text-xs text-danger">
-            {form.formState.errors.password?.message}
-          </span>
-        </label>
-
-        <Button type="submit" disabled={form.formState.isSubmitting}>
-          {form.formState.isSubmitting ? "Creating..." : "Create Agent"}
-        </Button>
-      </fieldset>
-
-      {feedback && (
-        <p
-          role={feedback.kind === "error" ? "alert" : "status"}
-          className={
-            feedback.kind === "error"
-              ? "text-sm text-danger"
-              : "text-sm text-green-600"
-          }
+        <Box
+          component="form"
+          noValidate
+          onSubmit={form.handleSubmit(handleCreate)}
         >
-          {feedback.message}
-        </p>
-      )}
-    </form>
+          <DialogContent dividers>
+            <Stack spacing={2}>
+              <TextField
+                {...nameField}
+                inputRef={nameRef}
+                label="Full name"
+                fullWidth
+                disabled={isSubmitting}
+                error={Boolean(form.formState.errors.name)}
+                helperText={form.formState.errors.name?.message}
+                autoComplete="name"
+              />
+
+              <TextField
+                {...emailField}
+                inputRef={emailRef}
+                label="Email address"
+                type="email"
+                fullWidth
+                disabled={isSubmitting}
+                error={Boolean(form.formState.errors.email)}
+                helperText={form.formState.errors.email?.message}
+                autoComplete="off"
+              />
+
+              <TextField
+                {...passwordField}
+                inputRef={passwordRef}
+                label="Initial password"
+                type="password"
+                autoComplete="new-password"
+                fullWidth
+                disabled={isSubmitting}
+                error={Boolean(form.formState.errors.password)}
+                helperText={
+                  form.formState.errors.password?.message ?? "8–128 characters"
+                }
+              />
+
+              {error && <Alert severity="error">{error}</Alert>}
+            </Stack>
+          </DialogContent>
+
+          <DialogActions>
+            <Button type="button" disabled={isSubmitting} onClick={handleClose}>
+              Cancel
+            </Button>
+
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={isSubmitting}
+              startIcon={
+                isSubmitting ? (
+                  <CircularProgress size={14} color="inherit" />
+                ) : undefined
+              }
+            >
+              {isSubmitting ? "Creating..." : "Create agent"}
+            </Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
+
+      <Snackbar
+        open={success}
+        autoHideDuration={4000}
+        anchorOrigin={{
+          vertical: "bottom",
+          horizontal: "right",
+        }}
+        onClose={() => setSuccess(false)}
+      >
+        <Alert
+          severity="success"
+          variant="filled"
+          onClose={() => setSuccess(false)}
+        >
+          Agent created successfully.
+        </Alert>
+      </Snackbar>
+    </>
   );
 }

@@ -1,3 +1,6 @@
+import { Avatar, Box, Stack, Typography } from "@mui/material";
+import { alpha } from "@mui/material/styles";
+
 import type { TicketMessage } from "../types";
 
 type Props = {
@@ -6,25 +9,87 @@ type Props = {
 };
 
 export function MessageBubble({ message, isOwnMessage }: Props) {
+  const initials = message.author.name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+
   return (
-    <div className={`flex ${isOwnMessage ? "justify-end" : "justify-start"}`}>
-      <div
-        className={`min-w-0 max-w-[85%] rounded-lg p-3 ${
-          isOwnMessage ? "bg-primary/10" : "bg-background"
-        }`}
+    <Stack
+      direction={isOwnMessage ? "row-reverse" : "row"}
+      spacing={1.5}
+      sx={{ alignItems: "flex-start" }}
+    >
+      <Avatar
+        sx={{
+          width: 32,
+          height: 32,
+          fontSize: 12,
+          bgcolor: isOwnMessage ? "primary.main" : "action.selected",
+          color: isOwnMessage ? "primary.contrastText" : "text.secondary",
+        }}
       >
-        <p className="text-xs font-medium text-muted">
-          {isOwnMessage ? "You" : message.author.name}
-        </p>
+        {initials}
+      </Avatar>
 
-        <p className="mt-1 whitespace-pre-wrap wrap-break-word text-sm">
-          {message.body}
-        </p>
+      <Box
+        sx={{
+          minWidth: 0,
+          maxWidth: { xs: "82%", sm: "85%" },
+        }}
+      >
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{
+            mb: 0.75,
+            alignItems: "baseline",
+            flexWrap: "wrap",
+            justifyContent: isOwnMessage ? "flex-end" : "flex-start",
+          }}
+        >
+          <Typography
+            variant="caption"
+            sx={{ fontWeight: 600, color: "text.primary" }}
+          >
+            {isOwnMessage ? "You" : message.author.name}
+          </Typography>
 
-        <p className="mt-2 text-xs text-muted">
-          {new Date(message.createdAt).toLocaleString()}
-        </p>
-      </div>
-    </div>
+          <Typography
+            component="time"
+            dateTime={message.createdAt}
+            variant="caption"
+            sx={{ color: "text.secondary" }}
+          >
+            {new Date(message.createdAt).toLocaleString()}
+          </Typography>
+        </Stack>
+
+        <Box
+          sx={{
+            px: 1.5,
+            py: 1.25,
+            borderRadius: 2,
+            bgcolor: (theme) =>
+              isOwnMessage
+                ? alpha(theme.palette.primary.main, 0.08)
+                : theme.palette.background.default,
+          }}
+        >
+          <Typography
+            variant="body2"
+            sx={{
+              whiteSpace: "pre-wrap",
+              overflowWrap: "anywhere",
+              lineHeight: 1.65,
+            }}
+          >
+            {message.body}
+          </Typography>
+        </Box>
+      </Box>
+    </Stack>
   );
 }

@@ -5,6 +5,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import Alert from "@mui/material/Alert";
+import MuiLink from "@mui/material/Link";
+import Typography from "@mui/material/Typography";
+import { AuthField } from "@/features/auth/components/auth-field";
 import { authClient } from "@/lib/auth/auth-client";
 import { getRoleHome } from "@/features/auth/utils/role-home";
 import {
@@ -17,7 +21,6 @@ import {
 } from "@/features/auth/schemas/login.schema";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -66,72 +69,61 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 shadow-sm">
-        <h1 className="text-2xl font-semibold">Sign in</h1>
+    <>
+      <Typography component="h1" variant="h4" sx={{ fontWeight: 700 }}>
+        Welcome back
+      </Typography>
 
-        <p className="mt-2 text-sm text-muted">
-          Access your support workspace.
-        </p>
+      <Typography color="text.secondary" sx={{ mt: 1 }}>
+        Sign in to your support workspace.
+      </Typography>
 
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="mt-6 space-y-5"
-          noValidate
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="mt-8 space-y-5"
+        noValidate
+      >
+        <AuthField
+          id="email"
+          label="Email address"
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          error={errors.email?.message}
+          {...register("email")}
+        />
+
+        <AuthField
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          error={errors.password?.message}
+          {...register("password")}
+        />
+
+        {errors.root && <Alert severity="error">{errors.root.message}</Alert>}
+
+        <Button type="submit" isLoading={isSubmitting} className="w-full">
+          Sign in
+        </Button>
+      </form>
+
+      <Typography
+        variant="body2"
+        color="text.secondary"
+        sx={{ mt: 4, textAlign: "center" }}
+      >
+        New here?{" "}
+        <MuiLink
+          component={Link}
+          href="/register"
+          underline="hover"
+          sx={{ fontWeight: 500 }}
         >
-          <div className="space-y-2">
-            <label htmlFor="email" className="text-sm font-medium">
-              Email
-            </label>
-
-            <Input
-              id="email"
-              type="email"
-              autoComplete="email"
-              aria-invalid={Boolean(errors.email)}
-              {...register("email")}
-            />
-
-            {errors.email && (
-              <p className="text-sm text-danger">{errors.email.message}</p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <label htmlFor="password" className="text-sm font-medium">
-              Password
-            </label>
-
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              aria-invalid={Boolean(errors.password)}
-              {...register("password")}
-            />
-
-            {errors.password && (
-              <p className="text-sm text-danger">{errors.password.message}</p>
-            )}
-          </div>
-
-          {errors.root && (
-            <p role="alert" className="text-sm text-danger">
-              {errors.root.message}
-            </p>
-          )}
-
-          <Button type="submit" isLoading={isSubmitting} className="w-full">
-            Sign in
-          </Button>
-        </form>
-        <p className="mt-6 text-center text-sm text-muted">
-          Don&apos;t have an account?{" "}
-          <Link href="/register" className="text-primary">
-            Create an account
-          </Link>
-        </p>
-      </div>
-    </main>
+          Create an account
+        </MuiLink>
+      </Typography>
+    </>
   );
 }

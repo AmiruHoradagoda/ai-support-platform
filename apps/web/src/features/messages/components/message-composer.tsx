@@ -1,6 +1,16 @@
 "use client";
 
 import { useState } from "react";
+
+import {
+  Alert,
+  Button,
+  CircularProgress,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
+
 import { useSendMessage } from "../hooks/use-send-message";
 
 type Props = {
@@ -20,8 +30,9 @@ export function MessageComposer({ userId, ticketId }: Props) {
   const isValid = body.length > 0 && body.length <= MAX_MESSAGE_LENGTH;
 
   return (
-    <form
-      className="space-y-3"
+    <Stack
+      component="form"
+      spacing={1.5}
       onSubmit={(event) => {
         event.preventDefault();
 
@@ -35,36 +46,51 @@ export function MessageComposer({ userId, ticketId }: Props) {
         );
       }}
     >
-      <textarea
-        aria-label="Message"
+      <TextField
+        fullWidth
+        multiline
+        minRows={3}
+        maxRows={8}
         value={message}
-        onChange={(e) => setMessage(e.target.value)}
-        disabled={mutation.isPending}
-        maxLength={MAX_MESSAGE_LENGTH}
         placeholder="Write your message..."
-        rows={4}
-        className="w-full resize-y rounded-md border border-border bg-surface p-3"
+        disabled={mutation.isPending}
+        onChange={(event) => {
+          setMessage(event.target.value);
+        }}
+        slotProps={{
+          htmlInput: {
+            maxLength: MAX_MESSAGE_LENGTH,
+            "aria-label": "Message",
+          },
+        }}
       />
 
       {mutation.isError && (
-        <p role="alert" className="text-sm text-danger">
-          {mutation.error.message}
-        </p>
+        <Alert severity="error">{mutation.error.message}</Alert>
       )}
 
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-muted">
+      <Stack
+        direction="row"
+        spacing={2}
+        sx={{ alignItems: "center", justifyContent: "space-between" }}
+      >
+        <Typography variant="caption" color="text.secondary">
           {message.length} / {MAX_MESSAGE_LENGTH}
-        </span>
+        </Typography>
 
-        <button
+        <Button
           type="submit"
+          variant="contained"
           disabled={!isValid || mutation.isPending}
-          className="rounded-md bg-primary px-4 py-2 text-white disabled:opacity-50"
+          startIcon={
+            mutation.isPending ? (
+              <CircularProgress size={14} color="inherit" />
+            ) : undefined
+          }
         >
-          {mutation.isPending ? "Sending..." : "Send Message"}
-        </button>
-      </div>
-    </form>
+          {mutation.isPending ? "Sending..." : "Send message"}
+        </Button>
+      </Stack>
+    </Stack>
   );
 }
