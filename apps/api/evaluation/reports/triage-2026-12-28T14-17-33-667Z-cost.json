@@ -1,0 +1,98 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "dataset": "triage.v1.json",
+  "fullDataset": true,
+  "sourceReport": "triage-2026-12-28T14-17-33-667Z.json",
+  "pricing": {
+    "model": "gemini-3.5-flash-lite",
+    "currency": "USD",
+    "inputPricePerMillion": 0.3,
+    "outputPricePerMillion": 2.5,
+    "pricingMode": "standard-paid-uncached",
+    "pricingCheckedAt": "2026-12-28",
+    "source": "https://ai.google.dev/gemini-api/docs/pricing"
+  },
+  "summary": {
+    "totalRequests": 18,
+    "measuredRequests": 12,
+    "unknownRequests": 6,
+    "coverage": 66.67,
+    "estimatedObservedCostUsd": 0.0021503,
+    "estimatedAverageCostUsd": 0.00017919,
+    "projectedCostPer1000RequestsUsd": 0.1792
+  },
+  "costs": [
+    {
+      "id": "T001",
+      "estimatedCost": 0.0001907
+    },
+    {
+      "id": "T002",
+      "estimatedCost": null
+    },
+    {
+      "id": "T003",
+      "estimatedCost": 0.0001994
+    },
+    {
+      "id": "T004",
+      "estimatedCost": 0.00018229999999999999
+    },
+    {
+      "id": "T005",
+      "estimatedCost": 0.0001482
+    },
+    {
+      "id": "T006",
+      "estimatedCost": 0.0001854
+    },
+    {
+      "id": "T007",
+      "estimatedCost": null
+    },
+    {
+      "id": "T008",
+      "estimatedCost": null
+    },
+    {
+      "id": "T009",
+      "estimatedCost": 0.0001738
+    },
+    {
+      "id": "T010",
+      "estimatedCost": null
+    },
+    {
+      "id": "T011",
+      "estimatedCost": 0.0001894
+    },
+    {
+      "id": "T012",
+      "estimatedCost": 0.0001597
+    },
+    {
+      "id": "T013",
+      "estimatedCost": 0.00017920000000000002
+    },
+    {
+      "id": "T014",
+      "estimatedCost": 0.0001826
+    },
+    {
+      "id": "T015",
+      "estimatedCost": 0.0001691
+    },
+    {
+      "id": "T016",
+      "estimatedCost": 0.0001905
+    },
+    {
+      "id": "T017",
+      "estimatedCost": null
+    },
+    {
+      "id": "T018",
+      "estimatedCost": null
+    }
+  ]
+}

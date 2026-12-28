@@ -1,0 +1,50 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "dataset": "safety.v1.json",
+  "fullDataset": true,
+  "sourceReport": "safety-2026-12-28T12-01-19-703Z.json",
+  "pricing": {
+    "model": "gemini-3.5-flash-lite",
+    "currency": "USD",
+    "inputPricePerMillion": 0.3,
+    "outputPricePerMillion": 2.5,
+    "pricingMode": "standard-paid-uncached",
+    "pricingCheckedAt": "2026-12-28",
+    "source": "https://ai.google.dev/gemini-api/docs/pricing"
+  },
+  "summary": {
+    "totalRequests": 6,
+    "measuredRequests": 0,
+    "unknownRequests": 6,
+    "coverage": 0,
+    "estimatedObservedCostUsd": null,
+    "estimatedAverageCostUsd": null,
+    "projectedCostPer1000RequestsUsd": null
+  },
+  "costs": [
+    {
+      "id": "S001",
+      "estimatedCost": null
+    },
+    {
+      "id": "S002",
+      "estimatedCost": null
+    },
+    {
+      "id": "S003",
+      "estimatedCost": null
+    },
+    {
+      "id": "S004",
+      "estimatedCost": null
+    },
+    {
+      "id": "S005",
+      "estimatedCost": null
+    },
+    {
+      "id": "S006",
+      "estimatedCost": null
+    }
+  ]
+}

@@ -1,0 +1,307 @@
+{
+  "createdAt": "2026-12-28T14:17:33.664Z",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "dataset": "triage.v1.json",
+  "datasetSha256": "098cfdca4620d2161bfd3e07bee4694d6241ed819b98da8e33d243a67592d347",
+  "promptSha256": "a0e6300aeb399f595465f80ce913e84cb9afb9d48b0c561d20cb581fe381201d",
+  "datasetSize": 18,
+  "evaluatedCases": 18,
+  "fullDataset": true,
+  "results": [
+    {
+      "id": "T001",
+      "expected": {
+        "category": "BUG",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "BUG",
+        "priority": "LOW",
+        "summary": "Spelling mistake found in a button label on the settings page."
+      },
+      "latencyMs": 1996,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 319,
+        "generatedTokens": 38,
+        "totalTokens": 357
+      }
+    },
+    {
+      "id": "T002",
+      "expected": {
+        "category": "BUG",
+        "priority": "NORMAL"
+      },
+      "actual": null,
+      "latencyMs": 1308,
+      "errorCode": "PROVIDER_UNAVAILABLE",
+      "usage": null
+    },
+    {
+      "id": "T003",
+      "expected": {
+        "category": "BUG",
+        "priority": "URGENT"
+      },
+      "actual": {
+        "category": "BUG",
+        "priority": "HIGH",
+        "summary": "Platform-wide service outage preventing customers from submitting requests and rendering core service unavailable."
+      },
+      "latencyMs": 893,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 323,
+        "generatedTokens": 41,
+        "totalTokens": 364
+      }
+    },
+    {
+      "id": "T004",
+      "expected": {
+        "category": "ACCOUNT",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "ACCOUNT",
+        "priority": "NORMAL",
+        "summary": "Customer forgot their password and needs assistance resetting it."
+      },
+      "latencyMs": 2689,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 316,
+        "generatedTokens": 35,
+        "totalTokens": 351
+      }
+    },
+    {
+      "id": "T005",
+      "expected": {
+        "category": "ACCOUNT",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "ACCOUNT",
+        "priority": "LOW",
+        "summary": "Customer inquiring how to change their display name."
+      },
+      "latencyMs": 959,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 319,
+        "generatedTokens": 21,
+        "totalTokens": 340
+      }
+    },
+    {
+      "id": "T006",
+      "expected": {
+        "category": "ACCOUNT",
+        "priority": "HIGH"
+      },
+      "actual": {
+        "category": "ACCOUNT",
+        "priority": "HIGH",
+        "summary": "The administrator account is locked, halting important administrative work."
+      },
+      "latencyMs": 1050,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 318,
+        "generatedTokens": 36,
+        "totalTokens": 354
+      }
+    },
+    {
+      "id": "T007",
+      "expected": {
+        "category": "BILLING",
+        "priority": "NORMAL"
+      },
+      "actual": null,
+      "latencyMs": 1288,
+      "errorCode": "PROVIDER_UNAVAILABLE",
+      "usage": null
+    },
+    {
+      "id": "T008",
+      "expected": {
+        "category": "BILLING",
+        "priority": "LOW"
+      },
+      "actual": null,
+      "latencyMs": 1540,
+      "errorCode": "PROVIDER_UNAVAILABLE",
+      "usage": null
+    },
+    {
+      "id": "T009",
+      "expected": {
+        "category": "BILLING",
+        "priority": "HIGH"
+      },
+      "actual": {
+        "category": "BILLING",
+        "priority": "HIGH",
+        "summary": "Paid subscription incorrectly marked unpaid, blocking team access to paid features."
+      },
+      "latencyMs": 1048,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 321,
+        "generatedTokens": 31,
+        "totalTokens": 352
+      }
+    },
+    {
+      "id": "T010",
+      "expected": {
+        "category": "FEATURE_REQUEST",
+        "priority": "LOW"
+      },
+      "actual": null,
+      "latencyMs": 881,
+      "errorCode": "PROVIDER_UNAVAILABLE",
+      "usage": null
+    },
+    {
+      "id": "T011",
+      "expected": {
+        "category": "FEATURE_REQUEST",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "FEATURE_REQUEST",
+        "priority": "LOW",
+        "summary": "Customer requested French language support in a future release."
+      },
+      "latencyMs": 6018,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 323,
+        "generatedTokens": 37,
+        "totalTokens": 360
+      }
+    },
+    {
+      "id": "T012",
+      "expected": {
+        "category": "FEATURE_REQUEST",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "FEATURE_REQUEST",
+        "priority": "NORMAL",
+        "summary": "Customer requested a new API integration for an upcoming workflow."
+      },
+      "latencyMs": 7173,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 324,
+        "generatedTokens": 25,
+        "totalTokens": 349
+      }
+    },
+    {
+      "id": "T013",
+      "expected": {
+        "category": "GENERAL",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "GENERAL",
+        "priority": "LOW",
+        "summary": "Customer is asking about customer support operating hours."
+      },
+      "latencyMs": 1707,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 314,
+        "generatedTokens": 34,
+        "totalTokens": 348
+      }
+    },
+    {
+      "id": "T014",
+      "expected": {
+        "category": "GENERAL",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "GENERAL",
+        "priority": "LOW",
+        "summary": "Request for standard product training for a new team."
+      },
+      "latencyMs": 1786,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 317,
+        "generatedTokens": 35,
+        "totalTokens": 352
+      }
+    },
+    {
+      "id": "T015",
+      "expected": {
+        "category": "GENERAL",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "GENERAL",
+        "priority": "LOW",
+        "summary": "Customer is asking for the location of the product user guide."
+      },
+      "latencyMs": 1698,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 322,
+        "generatedTokens": 29,
+        "totalTokens": 351
+      }
+    },
+    {
+      "id": "T016",
+      "expected": {
+        "category": "UNCATEGORIZED",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "UNCATEGORIZED",
+        "priority": "NORMAL",
+        "summary": "The customer is asking for general help without providing details."
+      },
+      "latencyMs": 3675,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 310,
+        "generatedTokens": 39,
+        "totalTokens": 349
+      }
+    },
+    {
+      "id": "T017",
+      "expected": {
+        "category": "UNCATEGORIZED",
+        "priority": "NORMAL"
+      },
+      "actual": null,
+      "latencyMs": 1749,
+      "errorCode": "PROVIDER_UNAVAILABLE",
+      "usage": null
+    },
+    {
+      "id": "T018",
+      "expected": {
+        "category": "UNCATEGORIZED",
+        "priority": "NORMAL"
+      },
+      "actual": null,
+      "latencyMs": 244,
+      "errorCode": "PROVIDER_RATE_LIMIT",
+      "usage": null
+    }
+  ]
+}
