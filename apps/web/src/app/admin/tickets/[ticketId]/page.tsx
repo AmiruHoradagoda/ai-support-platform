@@ -5,22 +5,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
-import {
-  Alert,
-  Button,
-  Divider,
-  Paper,
-  Stack,
-  Tab,
-  Tabs,
-  Typography,
-} from "@mui/material";
+import { Alert, Button, Divider, Paper, Stack, Tab, Tabs } from "@mui/material";
 
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 
 import { useTicketDetails } from "@/features/tickets/hooks/use-ticket-details";
-
-import { TicketDetailsCard } from "@/features/tickets/components/ticket-details-card";
 
 import { TicketAssignmentControl } from "@/features/tickets/components/ticket-assignment-control";
 
@@ -29,6 +18,8 @@ import { TicketStatusControl } from "@/features/tickets/components/ticket-status
 import { TicketClassificationControl } from "@/features/tickets/components/ticket-classification-control";
 
 import { TicketActivityTimeline } from "@/features/tickets/components/ticket-activity-timeline";
+
+import { TicketWorkspaceLayout } from "@/features/tickets/components/ticket-workspace-layout";
 
 import { TicketConversation } from "@/features/messages/components/ticket-conversation";
 
@@ -88,16 +79,9 @@ export default function AdminTicketDetailsPage() {
         ← Back to all tickets
       </Link>
 
-      <div
-        className="
-          grid grid-cols-1 items-start gap-4
-          xl:grid-cols-[minmax(0,1fr)_360px]
-        "
-      >
+      <TicketWorkspaceLayout ticket={ticket}>
         {/* Main content */}
         <div className="min-w-0 space-y-4">
-          <TicketDetailsCard ticket={ticket} />
-
           <TicketConversation
             key={`conversation-${ticket.id}`}
             userId={userId}
@@ -215,7 +199,7 @@ export default function AdminTicketDetailsPage() {
             />
           </div>
         </div>
-      </div>
+      </TicketWorkspaceLayout>
     </Stack>
   );
 }

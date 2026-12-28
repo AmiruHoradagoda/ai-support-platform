@@ -9,7 +9,6 @@ import { ApiError } from "@/lib/api/api-error";
 
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { useTicketDetails } from "@/features/tickets/hooks/use-ticket-details";
-import { TicketDetailsCard } from "@/features/tickets/components/ticket-details-card";
 import { TicketStatusControl } from "@/features/tickets/components/ticket-status-control";
 import { TicketClassificationControl } from "@/features/tickets/components/ticket-classification-control";
 import { TicketActivityTimeline } from "@/features/tickets/components/ticket-activity-timeline";
@@ -27,6 +26,7 @@ import Tab from "@mui/material/Tab";
 import Divider from "@mui/material/Divider";
 
 import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
+import { TicketWorkspaceLayout } from "@/features/tickets/components/ticket-workspace-layout";
 export default function AgentTicketDetailsPage() {
   const { ticketId } = useParams<{ ticketId: string }>();
 
@@ -78,14 +78,9 @@ export default function AgentTicketDetailsPage() {
         Back to ticket queue
       </MuiButton>
 
-      <div
-        className="grid items-start gap-5
-        xl:grid-cols-[minmax(0,1fr)_360px]"
-      >
+      <TicketWorkspaceLayout ticket={ticket}>
         {/* Main Ticket Workspace */}
         <div className="min-w-0 space-y-4">
-          <TicketDetailsCard ticket={ticket} />
-
           {userId && (
             <TicketConversation
               key={ticket.id}
@@ -97,14 +92,22 @@ export default function AgentTicketDetailsPage() {
         </div>
 
         {/* Right Tools Workspace */}
-        <aside className="min-w-0 space-y-4">
+        <aside
+          aria-label="Ticket management tools"
+          className="
+    min-w-0 space-y-4
+    xl:sticky xl:top-20
+    xl:max-h-[calc(100dvh-6rem)]
+    xl:overflow-y-auto
+    xl:overscroll-contain
+  "
+        >
           <TicketAssignmentPanel
             key={ticket.id}
             ticket={ticket}
             userId={userId}
             agentName={user?.name}
           />
-
           {isAssignedToMe && userId && (
             <>
               {/* Workspace Tabs */}
@@ -211,7 +214,7 @@ export default function AgentTicketDetailsPage() {
             </>
           )}
         </aside>
-      </div>
+      </TicketWorkspaceLayout>
     </div>
   );
 }
