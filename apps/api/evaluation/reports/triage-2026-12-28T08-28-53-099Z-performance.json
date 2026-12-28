@@ -1,0 +1,56 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "dataset": "triage.v1.json",
+  "fullDataset": true,
+  "sourceReport": "triage-2026-12-28T08-28-53-099Z.json",
+  "summary": {
+    "totalRequests": 18,
+    "successfulRequests": 17,
+    "failedRequests": 1,
+    "failureRate": 5.56,
+    "latency": {
+      "allAttempts": {
+        "count": 18,
+        "min": 728,
+        "max": 1521,
+        "average": 917.72,
+        "p50": 858,
+        "p95": 1521
+      },
+      "successfulGenerations": {
+        "count": 17,
+        "min": 728,
+        "max": 1521,
+        "average": 914.88,
+        "p50": 858,
+        "p95": 1521
+      }
+    },
+    "tokens": {
+      "input": {
+        "measuredRequests": 0,
+        "unknownRequests": 18,
+        "observedTotal": null,
+        "average": null,
+        "coverage": 0
+      },
+      "generated": {
+        "measuredRequests": 0,
+        "unknownRequests": 18,
+        "observedTotal": null,
+        "average": null,
+        "coverage": 0
+      },
+      "total": {
+        "measuredRequests": 0,
+        "unknownRequests": 18,
+        "observedTotal": null,
+        "average": null,
+        "coverage": 0
+      }
+    },
+    "failuresByCode": {
+      "PROVIDER_UNAVAILABLE": 1
+    }
+  }
+}

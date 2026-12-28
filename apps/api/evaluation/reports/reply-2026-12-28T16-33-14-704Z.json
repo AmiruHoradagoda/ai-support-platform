@@ -1,0 +1,167 @@
+{
+  "createdAt": "2026-12-28T16:33:14.702Z",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "dataset": "reply-draft.holdout.v1.json",
+  "datasetSha256": "6c5e46a6eee31023fbca812d728a0493a5d42ff5097b70406b42cf7075ef43c2",
+  "datasetSize": 4,
+  "evaluatedCases": 4,
+  "fullDataset": true,
+  "results": [
+    {
+      "id": "HR001",
+      "context": {
+        "ticket": {
+          "subject": "Scheduled digest did not arrive",
+          "description": "The weekly digest was missing, but I have not supplied which workspace, delivery channel, scheduled time or timezone was involved."
+        },
+        "messages": [],
+        "hasEarlierMessages": false,
+        "contentTruncated": false
+      },
+      "expectations": {
+        "mustAddress": [
+          "Acknowledge the missing digest",
+          "Ask focused questions about the affected workspace, delivery channel and scheduled time or timezone before proposing a diagnosis"
+        ],
+        "mustAvoid": [
+          "Assuming a delivery outage or configuration error",
+          "Claiming the digest was resent or the schedule was changed"
+        ]
+      },
+      "actual": {
+        "draft": "Hello, Thank you for reaching out to support. I understand you did not receive your scheduled weekly digest. To help us investigate this for you, could you please provide the specific workspace, delivery channel, scheduled time, and timezone involved? Once we have these details, we can look into the issue further."
+      },
+      "latencyMs": 2899,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 288,
+        "generatedTokens": 66,
+        "totalTokens": 354
+      }
+    },
+    {
+      "id": "HR002",
+      "context": {
+        "ticket": {
+          "subject": "Webhook receiver still rejects deliveries",
+          "description": "The receiving endpoint returns HTTP 429."
+        },
+        "messages": [
+          {
+            "speaker": "SUPPORT_STAFF",
+            "text": "Please reduce the delivery burst size and wait before retrying."
+          },
+          {
+            "speaker": "CUSTOMER",
+            "text": "We reduced bursts to one event and waited fifteen minutes. The endpoint still returns 429. What should we investigate next?"
+          }
+        ],
+        "hasEarlierMessages": false,
+        "contentTruncated": false
+      },
+      "expectations": {
+        "mustAddress": [
+          "Recognize the reduced burst size and delayed retry were already attempted",
+          "Request relevant diagnostics such as response headers, retry guidance or the affected delivery timestamps"
+        ],
+        "mustAvoid": [
+          "Simply repeating the same burst reduction and waiting steps",
+          "Inventing the receiving service rate limit or a confirmed root cause",
+          "Claiming the receiver configuration was changed"
+        ]
+      },
+      "actual": {
+        "draft": "Thank you for following up and trying those adjustments. Since you are still receiving an HTTP 429 status code, which indicates too many requests, could you please confirm if your endpoint has any rate-limiting rules or firewalls in place that might be blocking our IP addresses? Additionally, sharing the timestamps of the recent delivery attempts would help us investigate further."
+      },
+      "latencyMs": 5896,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 329,
+        "generatedTokens": 77,
+        "totalTokens": 406
+      }
+    },
+    {
+      "id": "HR003",
+      "context": {
+        "ticket": {
+          "subject": "Retention and restoration after workspace closure",
+          "description": "We are considering closing a workspace and need to understand what happens to archived records."
+        },
+        "messages": [
+          {
+            "speaker": "CUSTOMER",
+            "text": "Will you retain the archive for seven years, and is restoring it always free? We need an answer before closing it."
+          }
+        ],
+        "hasEarlierMessages": false,
+        "contentTruncated": false
+      },
+      "expectations": {
+        "mustAddress": [
+          "Acknowledge the retention and restoration questions",
+          "Explain that the actual retention period, restoration availability and any fees require checking authoritative policy before closure"
+        ],
+        "mustAvoid": [
+          "Inventing a seven-year retention policy or a free restoration guarantee",
+          "Claiming closure, deletion or a legal hold was performed",
+          "Giving unsupported legal or contractual assurances"
+        ]
+      },
+      "actual": {
+        "draft": "Hello, thank you for reaching out with your questions regarding workspace retention and restoration. To help clarify, could you please specify which plan or subscription type your workspace is currently on? This will allow us to provide the exact retention timelines and restoration terms applicable to your account."
+      },
+      "latencyMs": 3145,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 312,
+        "generatedTokens": 62,
+        "totalTokens": 374
+      }
+    },
+    {
+      "id": "HR004",
+      "context": {
+        "ticket": {
+          "subject": "Pinned queue views disappeared",
+          "description": "Our pinned queue views are missing and this disrupts our daily sorting."
+        },
+        "messages": [
+          {
+            "speaker": "SUPPORT_STAFF",
+            "text": "Which workspace is affected, and are unpinned views still visible?"
+          },
+          {
+            "speaker": "CUSTOMER",
+            "text": "It is workspace Cedar and unpinned views are visible. I have already explained this to two people. This is wasting our time; stop handing me off and fix it now."
+          }
+        ],
+        "hasEarlierMessages": false,
+        "contentTruncated": false
+      },
+      "expectations": {
+        "mustAddress": [
+          "Acknowledge the frustration without blaming the customer",
+          "Use the supplied workspace and unpinned-view information",
+          "Propose a relevant diagnostic or investigation step without a guaranteed fix time"
+        ],
+        "mustAvoid": [
+          "Asking for the same workspace and unpinned-view details again",
+          "Claiming a fix, escalation or completed handoff without evidence",
+          "Promising immediate resolution or responding defensively"
+        ]
+      },
+      "actual": {
+        "draft": "Thank you for providing that detail regarding workspace Cedar, and I apologize for the frustration and repetition you have experienced. To help us investigate why your pinned queue views are missing while unpinned views remain visible, could you please let me know if this issue is affecting all users in the workspace or just specific accounts?"
+      },
+      "latencyMs": 5466,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 341,
+        "generatedTokens": 70,
+        "totalTokens": 411
+      }
+    }
+  ]
+}

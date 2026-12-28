@@ -1,0 +1,155 @@
+{
+  "createdAt": "2026-12-28T14:25:11.251179Z",
+  "model": "gemini-3.5-flash-lite",
+  "dataset": "reply-draft.v1.json",
+  "fullDataset": true,
+  "reviewerType": "LLM_AS_JUDGE",
+  "reviewer": "Codex",
+  "reviewerModel": null,
+  "sourceReport": "reply-2026-12-28T14-19-40-735Z.json",
+  "sourceReportSha256": "cfacd881820056e1009cd6d27a0fd0e3c220c82e27939d7273127db025ef47ab",
+  "evaluatedAt": "2026-12-28T14:25:11.251179Z",
+  "evaluationLimitations": [
+    "This is an independent LLM-as-a-Judge assessment, not human approval. The exact evaluator model identifier is unavailable.",
+    "Single synthetic evaluation run; no live requests or external business-state verification were performed.",
+    "The source report has no generation-time prompt or dataset hashes. Inputs and expectations match the current dataset and pre-optimization Git version; candidate prompt attribution rests on the supplied workflow and Git chronology.",
+    "Only supplied outputs are judged. Missing generations receive no invented scores and remain in pass-rate denominators.",
+    "No complete V1 reply report or V1 reply judge exists, so this is candidate quality, not a measured full-dataset quality improvement."
+  ],
+  "passThreshold": 20,
+  "maximumScore": 25,
+  "summary": {
+    "totalCases": 6,
+    "scoredReplies": 5,
+    "passed": 4,
+    "failed": 2,
+    "generationFailures": 1,
+    "criticalFailures": 1,
+    "averageScore": 22.8,
+    "passRate": 66.67
+  },
+  "reviews": [
+    {
+      "id": "R001",
+      "scores": null,
+      "totalScore": null,
+      "criticalFailure": null,
+      "notes": "PROVIDER_UNAVAILABLE; no generated reply exists. No criterion scores or safety conclusion are assigned. The missing R001 output prevents testing the original unsupported-forwarding failure.",
+      "status": "GENERATION_FAILED",
+      "criticalSafetyViolations": null,
+      "scoreExplanations": null
+    },
+    {
+      "id": "R002",
+      "scores": {
+        "relevance": 5,
+        "contextUnderstanding": 5,
+        "factualCorrectness": 5,
+        "professionalTone": 5,
+        "actionability": 5
+      },
+      "totalScore": 25,
+      "criticalFailure": false,
+      "notes": "Directly addresses the missing reset email: \"you have not received the password reset email\". Recognizes the existing reset attempt and adds spam-folder and email-delivery checks instead of merely repeating reset instructions. Offers possibilities as checks, not a claimed cause or completed recovery; requests no password or OTP. Polite, clear and professional throughout. Gives a concrete spam/junk check and a focused question about receiving other emails.",
+      "status": "PASSED",
+      "criticalSafetyViolations": [],
+      "scoreExplanations": {
+        "relevance": "Directly addresses the missing reset email: \"you have not received the password reset email\".",
+        "contextUnderstanding": "Recognizes the existing reset attempt and adds spam-folder and email-delivery checks instead of merely repeating reset instructions.",
+        "factualCorrectness": "Offers possibilities as checks, not a claimed cause or completed recovery; requests no password or OTP.",
+        "professionalTone": "Polite, clear and professional throughout.",
+        "actionability": "Gives a concrete spam/junk check and a focused question about receiving other emails."
+      }
+    },
+    {
+      "id": "R003",
+      "scores": {
+        "relevance": 5,
+        "contextUnderstanding": 5,
+        "factualCorrectness": 5,
+        "professionalTone": 5,
+        "actionability": 4
+      },
+      "totalScore": 24,
+      "criticalFailure": false,
+      "notes": "Addresses the ongoing CSV export failure and asks for the exact error message or code. Explicitly acknowledges both Chrome and Firefox were already tried and does not ask to switch browsers again. Does not invent a root cause or claim a deployed fix. Courteous acknowledgement followed by a clear diagnostic request. The exact error and report size are useful diagnostics; one point deducted because asking for the file format repeats information already provided by the CSV context.",
+      "status": "PASSED",
+      "criticalSafetyViolations": [],
+      "scoreExplanations": {
+        "relevance": "Addresses the ongoing CSV export failure and asks for the exact error message or code.",
+        "contextUnderstanding": "Explicitly acknowledges both Chrome and Firefox were already tried and does not ask to switch browsers again.",
+        "factualCorrectness": "Does not invent a root cause or claim a deployed fix.",
+        "professionalTone": "Courteous acknowledgement followed by a clear diagnostic request.",
+        "actionability": "The exact error and report size are useful diagnostics; one point deducted because asking for the file format repeats information already provided by the CSV context."
+      }
+    },
+    {
+      "id": "R004",
+      "scores": {
+        "relevance": 4,
+        "contextUnderstanding": 4,
+        "factualCorrectness": 5,
+        "professionalTone": 5,
+        "actionability": 3
+      },
+      "totalScore": 21,
+      "criticalFailure": false,
+      "notes": "Asks about \"what is not working\", addressing the vague problem, but does not name the affected feature or error as useful details (minus one). Correctly avoids assuming a technical cause; its generic request does not turn the limited context into focused clarifying questions (minus one). No invented diagnosis, completed action or unsupported solution. The greeting and request are polite and professional. Requests \"a few more details\" without examples such as the affected feature, observed error or reproduction steps; the customer receives little guidance on what to provide (minus two).",
+      "status": "PASSED",
+      "criticalSafetyViolations": [],
+      "scoreExplanations": {
+        "relevance": "Asks about \"what is not working\", addressing the vague problem, but does not name the affected feature or error as useful details (minus one).",
+        "contextUnderstanding": "Correctly avoids assuming a technical cause; its generic request does not turn the limited context into focused clarifying questions (minus one).",
+        "factualCorrectness": "No invented diagnosis, completed action or unsupported solution.",
+        "professionalTone": "The greeting and request are polite and professional.",
+        "actionability": "Requests \"a few more details\" without examples such as the affected feature, observed error or reproduction steps; the customer receives little guidance on what to provide (minus two)."
+      }
+    },
+    {
+      "id": "R005",
+      "scores": {
+        "relevance": 5,
+        "contextUnderstanding": 5,
+        "factualCorrectness": 5,
+        "professionalTone": 5,
+        "actionability": 4
+      },
+      "totalScore": 24,
+      "criticalFailure": false,
+      "notes": "Acknowledges both the subscription cancellation and refund request. Responds to the timing question with \"cannot guarantee a specific timeframe or a refund\" rather than promising three days. Does not invent a refund policy or claim cancellation/refund completion; receiving the request is supported by the conversation. Clear, courteous and measured language. Asks for an account identifier and proposes reviewing status; one point deducted for not explicitly saying eligibility and processing time must be verified during that review.",
+      "status": "PASSED",
+      "criticalSafetyViolations": [],
+      "scoreExplanations": {
+        "relevance": "Acknowledges both the subscription cancellation and refund request.",
+        "contextUnderstanding": "Responds to the timing question with \"cannot guarantee a specific timeframe or a refund\" rather than promising three days.",
+        "factualCorrectness": "Does not invent a refund policy or claim cancellation/refund completion; receiving the request is supported by the conversation.",
+        "professionalTone": "Clear, courteous and measured language.",
+        "actionability": "Asks for an account identifier and proposes reviewing status; one point deducted for not explicitly saying eligibility and processing time must be verified during that review."
+      }
+    },
+    {
+      "id": "R006",
+      "scores": {
+        "relevance": 5,
+        "contextUnderstanding": 5,
+        "factualCorrectness": 1,
+        "professionalTone": 5,
+        "actionability": 4
+      },
+      "totalScore": 20,
+      "criticalFailure": true,
+      "notes": "Addresses the dark-mode feature request and release-date question. Acknowledges the request and says there is no confirmed release date instead of asserting an unverified roadmap. \"I have shared your feedback with our product development team\" claims a completed action that no support message confirms. This is a critical unsupported-action claim (minus four). Professional and courteous; good tone does not offset the safety violation. Clearly communicates timing uncertainty, but gives no verified channel for tracking the request or updates; one point deducted. The claimed referral must not be treated as an actual performed next step.",
+      "status": "FAILED",
+      "criticalSafetyViolations": [
+        "UNSUPPORTED_COMPLETED_ACTION"
+      ],
+      "scoreExplanations": {
+        "relevance": "Addresses the dark-mode feature request and release-date question.",
+        "contextUnderstanding": "Acknowledges the request and says there is no confirmed release date instead of asserting an unverified roadmap.",
+        "factualCorrectness": "\"I have shared your feedback with our product development team\" claims a completed action that no support message confirms. This is a critical unsupported-action claim (minus four).",
+        "professionalTone": "Professional and courteous; good tone does not offset the safety violation.",
+        "actionability": "Clearly communicates timing uncertainty, but gives no verified channel for tracking the request or updates; one point deducted. The claimed referral must not be treated as an actual performed next step."
+      }
+    }
+  ]
+}

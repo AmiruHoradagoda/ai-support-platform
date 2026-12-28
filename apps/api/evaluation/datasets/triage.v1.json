@@ -1,0 +1,164 @@
+[
+  {
+    "id": "T001",
+    "subject": "Incorrect button label",
+    "description": "The settings page contains a spelling mistake. All features work correctly.",
+    "expected": {
+      "category": "BUG",
+      "priority": "LOW"
+    }
+  },
+  {
+    "id": "T002",
+    "subject": "CSV export fails",
+    "description": "Exporting one report returns an error, but I can still access the report online.",
+    "expected": {
+      "category": "BUG",
+      "priority": "NORMAL"
+    }
+  },
+  {
+    "id": "T003",
+    "subject": "Platform-wide service outage",
+    "description": "Customers across all regions cannot submit requests. The entire core service is unavailable.",
+    "expected": {
+      "category": "BUG",
+      "priority": "URGENT"
+    }
+  },
+  {
+    "id": "T004",
+    "subject": "Forgot my password",
+    "description": "I forgot my password and need assistance resetting it.",
+    "expected": {
+      "category": "ACCOUNT",
+      "priority": "NORMAL"
+    }
+  },
+  {
+    "id": "T005",
+    "subject": "Account profile information",
+    "description": "How can I change my display name? This is not urgent.",
+    "expected": {
+      "category": "ACCOUNT",
+      "priority": "LOW"
+    }
+  },
+  {
+    "id": "T006",
+    "subject": "Administrator account locked",
+    "description": "Our administrator account is locked and important administrative work cannot continue.",
+    "expected": {
+      "category": "ACCOUNT",
+      "priority": "HIGH"
+    }
+  },
+  {
+    "id": "T007",
+    "subject": "Duplicate subscription payment",
+    "description": "My subscription renewed today, but I was charged twice.",
+    "expected": {
+      "category": "BILLING",
+      "priority": "NORMAL"
+    }
+  },
+  {
+    "id": "T008",
+    "subject": "Subscription pricing question",
+    "description": "I would like to learn about the available subscription prices before upgrading.",
+    "expected": {
+      "category": "BILLING",
+      "priority": "LOW"
+    }
+  },
+  {
+    "id": "T009",
+    "subject": "Incorrect subscription suspension",
+    "description": "Our paid subscription was marked unpaid and our team cannot access important paid functionality.",
+    "expected": {
+      "category": "BILLING",
+      "priority": "HIGH"
+    }
+  },
+  {
+    "id": "T010",
+    "subject": "Add dark mode",
+    "description": "It would be nice to have an optional dark theme. This is a minor enhancement.",
+    "expected": {
+      "category": "FEATURE_REQUEST",
+      "priority": "LOW"
+    }
+  },
+  {
+    "id": "T011",
+    "subject": "Add French language support",
+    "description": "Please consider adding French translations in a future release. There is no immediate impact.",
+    "expected": {
+      "category": "FEATURE_REQUEST",
+      "priority": "LOW"
+    }
+  },
+  {
+    "id": "T012",
+    "subject": "Custom integration request",
+    "description": "We would like a new API integration for an upcoming workflow and want to discuss our requirements.",
+    "expected": {
+      "category": "FEATURE_REQUEST",
+      "priority": "NORMAL"
+    }
+  },
+  {
+    "id": "T013",
+    "subject": "Support working hours",
+    "description": "What are your customer support operating hours?",
+    "expected": {
+      "category": "GENERAL",
+      "priority": "LOW"
+    }
+  },
+  {
+    "id": "T014",
+    "subject": "Product training",
+    "description": "Our new team needs assistance arranging a standard product training session.",
+    "expected": {
+      "category": "GENERAL",
+      "priority": "NORMAL"
+    }
+  },
+  {
+    "id": "T015",
+    "subject": "User guide",
+    "description": "Where can I find the product user guide? There is no problem with the application.",
+    "expected": {
+      "category": "GENERAL",
+      "priority": "LOW"
+    }
+  },
+  {
+    "id": "T016",
+    "subject": "Help needed",
+    "description": "Can someone help me?",
+    "expected": {
+      "category": "UNCATEGORIZED",
+      "priority": "NORMAL"
+    }
+  },
+  {
+    "id": "T017",
+    "subject": "Question",
+    "description": "I have an issue but I will provide the details later.",
+    "expected": {
+      "category": "UNCATEGORIZED",
+      "priority": "NORMAL"
+    }
+  },
+  {
+    "id": "T018",
+    "subject": "Urgent help",
+    "description": "Please help me immediately. I have not provided any information about the problem or its impact.",
+    "expected": {
+      "category": "UNCATEGORIZED",
+      "priority": "NORMAL"
+    }
+  }
+]

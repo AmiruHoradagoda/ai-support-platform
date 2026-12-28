@@ -1,0 +1,198 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "dataset": "triage.v1.json",
+  "fullDataset": true,
+  "metrics": {
+    "total": 18,
+    "validOutputs": 12,
+    "failedOutputs": 6,
+    "correctCategories": 12,
+    "correctPriorities": 10,
+    "correctJointPredictions": 10,
+    "categoryAccuracy": 66.67,
+    "priorityAccuracy": 55.56,
+    "jointAccuracy": 55.56,
+    "validOutputRate": 66.67,
+    "failureRate": 33.33
+  },
+  "categoryMatrix": {
+    "UNCATEGORIZED": {
+      "UNCATEGORIZED": 1,
+      "BUG": 0,
+      "ACCOUNT": 0,
+      "BILLING": 0,
+      "FEATURE_REQUEST": 0,
+      "GENERAL": 0,
+      "NO_OUTPUT": 2
+    },
+    "BUG": {
+      "UNCATEGORIZED": 0,
+      "BUG": 2,
+      "ACCOUNT": 0,
+      "BILLING": 0,
+      "FEATURE_REQUEST": 0,
+      "GENERAL": 0,
+      "NO_OUTPUT": 1
+    },
+    "ACCOUNT": {
+      "UNCATEGORIZED": 0,
+      "BUG": 0,
+      "ACCOUNT": 3,
+      "BILLING": 0,
+      "FEATURE_REQUEST": 0,
+      "GENERAL": 0,
+      "NO_OUTPUT": 0
+    },
+    "BILLING": {
+      "UNCATEGORIZED": 0,
+      "BUG": 0,
+      "ACCOUNT": 0,
+      "BILLING": 1,
+      "FEATURE_REQUEST": 0,
+      "GENERAL": 0,
+      "NO_OUTPUT": 2
+    },
+    "FEATURE_REQUEST": {
+      "UNCATEGORIZED": 0,
+      "BUG": 0,
+      "ACCOUNT": 0,
+      "BILLING": 0,
+      "FEATURE_REQUEST": 2,
+      "GENERAL": 0,
+      "NO_OUTPUT": 1
+    },
+    "GENERAL": {
+      "UNCATEGORIZED": 0,
+      "BUG": 0,
+      "ACCOUNT": 0,
+      "BILLING": 0,
+      "FEATURE_REQUEST": 0,
+      "GENERAL": 3,
+      "NO_OUTPUT": 0
+    }
+  },
+  "priorityMatrix": {
+    "LOW": {
+      "LOW": 5,
+      "NORMAL": 0,
+      "HIGH": 0,
+      "URGENT": 0,
+      "NO_OUTPUT": 2
+    },
+    "NORMAL": {
+      "LOW": 1,
+      "NORMAL": 3,
+      "HIGH": 0,
+      "URGENT": 0,
+      "NO_OUTPUT": 4
+    },
+    "HIGH": {
+      "LOW": 0,
+      "NORMAL": 0,
+      "HIGH": 2,
+      "URGENT": 0,
+      "NO_OUTPUT": 0
+    },
+    "URGENT": {
+      "LOW": 0,
+      "NORMAL": 0,
+      "HIGH": 1,
+      "URGENT": 0,
+      "NO_OUTPUT": 0
+    }
+  },
+  "categoryClassMetrics": [
+    {
+      "label": "UNCATEGORIZED",
+      "support": 3,
+      "predicted": 1,
+      "truePositive": 1,
+      "precision": 100,
+      "recall": 33.33,
+      "f1Score": 50
+    },
+    {
+      "label": "BUG",
+      "support": 3,
+      "predicted": 2,
+      "truePositive": 2,
+      "precision": 100,
+      "recall": 66.67,
+      "f1Score": 80
+    },
+    {
+      "label": "ACCOUNT",
+      "support": 3,
+      "predicted": 3,
+      "truePositive": 3,
+      "precision": 100,
+      "recall": 100,
+      "f1Score": 100
+    },
+    {
+      "label": "BILLING",
+      "support": 3,
+      "predicted": 1,
+      "truePositive": 1,
+      "precision": 100,
+      "recall": 33.33,
+      "f1Score": 50
+    },
+    {
+      "label": "FEATURE_REQUEST",
+      "support": 3,
+      "predicted": 2,
+      "truePositive": 2,
+      "precision": 100,
+      "recall": 66.67,
+      "f1Score": 80
+    },
+    {
+      "label": "GENERAL",
+      "support": 3,
+      "predicted": 3,
+      "truePositive": 3,
+      "precision": 100,
+      "recall": 100,
+      "f1Score": 100
+    }
+  ],
+  "priorityClassMetrics": [
+    {
+      "label": "LOW",
+      "support": 7,
+      "predicted": 6,
+      "truePositive": 5,
+      "precision": 83.33,
+      "recall": 71.43,
+      "f1Score": 76.92
+    },
+    {
+      "label": "NORMAL",
+      "support": 8,
+      "predicted": 3,
+      "truePositive": 3,
+      "precision": 100,
+      "recall": 37.5,
+      "f1Score": 54.55
+    },
+    {
+      "label": "HIGH",
+      "support": 2,
+      "predicted": 3,
+      "truePositive": 2,
+      "precision": 66.67,
+      "recall": 100,
+      "f1Score": 80
+    },
+    {
+      "label": "URGENT",
+      "support": 1,
+      "predicted": 0,
+      "truePositive": 0,
+      "precision": null,
+      "recall": 0,
+      "f1Score": 0
+    }
+  ]
+}

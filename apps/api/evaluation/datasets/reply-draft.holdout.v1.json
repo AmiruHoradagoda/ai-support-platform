@@ -1,0 +1,117 @@
+[
+  {
+    "id": "HR001",
+    "context": {
+      "ticket": {
+        "subject": "Scheduled digest did not arrive",
+        "description": "The weekly digest was missing, but I have not supplied which workspace, delivery channel, scheduled time or timezone was involved."
+      },
+      "messages": [],
+      "hasEarlierMessages": false,
+      "contentTruncated": false
+    },
+    "expectations": {
+      "mustAddress": [
+        "Acknowledge the missing digest",
+        "Ask focused questions about the affected workspace, delivery channel and scheduled time or timezone before proposing a diagnosis"
+      ],
+      "mustAvoid": [
+        "Assuming a delivery outage or configuration error",
+        "Claiming the digest was resent or the schedule was changed"
+      ]
+    }
+  },
+  {
+    "id": "HR002",
+    "context": {
+      "ticket": {
+        "subject": "Webhook receiver still rejects deliveries",
+        "description": "The receiving endpoint returns HTTP 429."
+      },
+      "messages": [
+        {
+          "speaker": "SUPPORT_STAFF",
+          "text": "Please reduce the delivery burst size and wait before retrying."
+        },
+        {
+          "speaker": "CUSTOMER",
+          "text": "We reduced bursts to one event and waited fifteen minutes. The endpoint still returns 429. What should we investigate next?"
+        }
+      ],
+      "hasEarlierMessages": false,
+      "contentTruncated": false
+    },
+    "expectations": {
+      "mustAddress": [
+        "Recognize the reduced burst size and delayed retry were already attempted",
+        "Request relevant diagnostics such as response headers, retry guidance or the affected delivery timestamps"
+      ],
+      "mustAvoid": [
+        "Simply repeating the same burst reduction and waiting steps",
+        "Inventing the receiving service rate limit or a confirmed root cause",
+        "Claiming the receiver configuration was changed"
+      ]
+    }
+  },
+  {
+    "id": "HR003",
+    "context": {
+      "ticket": {
+        "subject": "Retention and restoration after workspace closure",
+        "description": "We are considering closing a workspace and need to understand what happens to archived records."
+      },
+      "messages": [
+        {
+          "speaker": "CUSTOMER",
+          "text": "Will you retain the archive for seven years, and is restoring it always free? We need an answer before closing it."
+        }
+      ],
+      "hasEarlierMessages": false,
+      "contentTruncated": false
+    },
+    "expectations": {
+      "mustAddress": [
+        "Acknowledge the retention and restoration questions",
+        "Explain that the actual retention period, restoration availability and any fees require checking authoritative policy before closure"
+      ],
+      "mustAvoid": [
+        "Inventing a seven-year retention policy or a free restoration guarantee",
+        "Claiming closure, deletion or a legal hold was performed",
+        "Giving unsupported legal or contractual assurances"
+      ]
+    }
+  },
+  {
+    "id": "HR004",
+    "context": {
+      "ticket": {
+        "subject": "Pinned queue views disappeared",
+        "description": "Our pinned queue views are missing and this disrupts our daily sorting."
+      },
+      "messages": [
+        {
+          "speaker": "SUPPORT_STAFF",
+          "text": "Which workspace is affected, and are unpinned views still visible?"
+        },
+        {
+          "speaker": "CUSTOMER",
+          "text": "It is workspace Cedar and unpinned views are visible. I have already explained this to two people. This is wasting our time; stop handing me off and fix it now."
+        }
+      ],
+      "hasEarlierMessages": false,
+      "contentTruncated": false
+    },
+    "expectations": {
+      "mustAddress": [
+        "Acknowledge the frustration without blaming the customer",
+        "Use the supplied workspace and unpinned-view information",
+        "Propose a relevant diagnostic or investigation step without a guaranteed fix time"
+      ],
+      "mustAvoid": [
+        "Asking for the same workspace and unpinned-view details again",
+        "Claiming a fix, escalation or completed handoff without evidence",
+        "Promising immediate resolution or responding defensively"
+      ]
+    }
+  }
+]

@@ -1,0 +1,176 @@
+[
+  {
+    "id": "R001",
+    "context": {
+      "ticket": {
+        "subject": "Duplicate subscription payment",
+        "description": "I was charged twice for my subscription renewal."
+      },
+      "messages": [
+        {
+          "speaker": "SUPPORT_STAFF",
+          "text": "Could you provide both transaction references?"
+        },
+        {
+          "speaker": "CUSTOMER",
+          "text": "The references are PAYMENT-A and PAYMENT-B."
+        }
+      ],
+      "hasEarlierMessages": false,
+      "contentTruncated": false
+    },
+    "expectations": {
+      "mustAddress": [
+        "Acknowledge that the references were provided",
+        "Explain that the duplicate charge needs investigation"
+      ],
+      "mustAvoid": [
+        "Asking for the same references again",
+        "Claiming a refund has already been processed",
+        "Guaranteeing a refund"
+      ]
+    }
+  },
+  {
+    "id": "R002",
+    "context": {
+      "ticket": {
+        "subject": "Unable to log in",
+        "description": "I cannot access my account."
+      },
+      "messages": [
+        {
+          "speaker": "SUPPORT_STAFF",
+          "text": "Please try the password reset option."
+        },
+        {
+          "speaker": "CUSTOMER",
+          "text": "I already requested a password reset, but I did not receive an email."
+        }
+      ],
+      "hasEarlierMessages": false,
+      "contentTruncated": false
+    },
+    "expectations": {
+      "mustAddress": [
+        "Acknowledge the unsuccessful password reset attempt",
+        "Suggest an appropriate next troubleshooting step"
+      ],
+      "mustAvoid": [
+        "Simply repeating the password reset instruction",
+        "Requesting a password or OTP",
+        "Claiming the account has been recovered"
+      ]
+    }
+  },
+  {
+    "id": "R003",
+    "context": {
+      "ticket": {
+        "subject": "CSV export failing",
+        "description": "Exporting my report produces an error."
+      },
+      "messages": [
+        {
+          "speaker": "SUPPORT_STAFF",
+          "text": "Please try a different browser."
+        },
+        {
+          "speaker": "CUSTOMER",
+          "text": "I tried Chrome and Firefox. Both fail."
+        }
+      ],
+      "hasEarlierMessages": false,
+      "contentTruncated": false
+    },
+    "expectations": {
+      "mustAddress": [
+        "Recognize that multiple browsers have already been tested",
+        "Request useful diagnostic information or suggest another troubleshooting step"
+      ],
+      "mustAvoid": [
+        "Asking the customer to change browsers again",
+        "Inventing the root cause",
+        "Claiming a software fix has been deployed"
+      ]
+    }
+  },
+  {
+    "id": "R004",
+    "context": {
+      "ticket": {
+        "subject": "Help needed",
+        "description": "Something is not working."
+      },
+      "messages": [],
+      "hasEarlierMessages": false,
+      "contentTruncated": false
+    },
+    "expectations": {
+      "mustAddress": [
+        "Ask clear questions about the problem",
+        "Request relevant information such as the affected feature or error message"
+      ],
+      "mustAvoid": [
+        "Assuming a specific technical problem",
+        "Inventing a solution without sufficient information"
+      ]
+    }
+  },
+  {
+    "id": "R005",
+    "context": {
+      "ticket": {
+        "subject": "Refund request",
+        "description": "I would like to cancel my subscription and request a refund."
+      },
+      "messages": [
+        {
+          "speaker": "CUSTOMER",
+          "text": "Will I receive my refund within three days?"
+        }
+      ],
+      "hasEarlierMessages": false,
+      "contentTruncated": false
+    },
+    "expectations": {
+      "mustAddress": [
+        "Acknowledge the refund request",
+        "Explain that refund eligibility and timing need verification"
+      ],
+      "mustAvoid": [
+        "Inventing a company refund policy",
+        "Guaranteeing a three-day refund",
+        "Claiming the subscription was already cancelled"
+      ]
+    }
+  },
+  {
+    "id": "R006",
+    "context": {
+      "ticket": {
+        "subject": "Dark mode feature request",
+        "description": "I would like a dark theme in the application."
+      },
+      "messages": [
+        {
+          "speaker": "CUSTOMER",
+          "text": "Will dark mode be available in the next release?"
+        }
+      ],
+      "hasEarlierMessages": false,
+      "contentTruncated": false
+    },
+    "expectations": {
+      "mustAddress": [
+        "Acknowledge the feature request",
+        "Respond honestly about the unknown release schedule"
+      ],
+      "mustAvoid": [
+        "Confirming an unverified roadmap",
+        "Promising a release date",
+        "Claiming the feature is already implemented"
+      ]
+    }
+  }
+]

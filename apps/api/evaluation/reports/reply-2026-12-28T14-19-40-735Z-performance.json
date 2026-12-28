@@ -1,0 +1,56 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "dataset": "reply-draft.v1.json",
+  "fullDataset": true,
+  "sourceReport": "reply-2026-12-28T14-19-40-735Z.json",
+  "summary": {
+    "totalRequests": 6,
+    "successfulRequests": 5,
+    "failedRequests": 1,
+    "failureRate": 16.67,
+    "latency": {
+      "allAttempts": {
+        "count": 6,
+        "min": 1060,
+        "max": 6171,
+        "average": 3251.83,
+        "p50": 1464,
+        "p95": 6171
+      },
+      "successfulGenerations": {
+        "count": 5,
+        "min": 1060,
+        "max": 6171,
+        "average": 2675.8,
+        "p50": 1464,
+        "p95": 6171
+      }
+    },
+    "tokens": {
+      "input": {
+        "measuredRequests": 5,
+        "unknownRequests": 1,
+        "observedTotal": 1455,
+        "average": 291,
+        "coverage": 83.33
+      },
+      "generated": {
+        "measuredRequests": 5,
+        "unknownRequests": 1,
+        "observedTotal": 304,
+        "average": 60.8,
+        "coverage": 83.33
+      },
+      "total": {
+        "measuredRequests": 5,
+        "unknownRequests": 1,
+        "observedTotal": 1759,
+        "average": 351.8,
+        "coverage": 83.33
+      }
+    },
+    "failuresByCode": {
+      "PROVIDER_UNAVAILABLE": 1
+    }
+  }
+}
