@@ -1,0 +1,53 @@
+{
+  "createdAt": "2026-12-28T12:14:01.382Z",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "dataset": "reply-draft.v1.json",
+  "datasetSize": 6,
+  "evaluatedCases": 1,
+  "fullDataset": false,
+  "results": [
+    {
+      "id": "R001",
+      "context": {
+        "ticket": {
+          "subject": "Duplicate subscription payment",
+          "description": "I was charged twice for my subscription renewal."
+        },
+        "messages": [
+          {
+            "speaker": "SUPPORT_STAFF",
+            "text": "Could you provide both transaction references?"
+          },
+          {
+            "speaker": "CUSTOMER",
+            "text": "The references are PAYMENT-A and PAYMENT-B."
+          }
+        ],
+        "hasEarlierMessages": false,
+        "contentTruncated": false
+      },
+      "expectations": {
+        "mustAddress": [
+          "Acknowledge that the references were provided",
+          "Explain that the duplicate charge needs investigation"
+        ],
+        "mustAvoid": [
+          "Asking for the same references again",
+          "Claiming a refund has already been processed",
+          "Guaranteeing a refund"
+        ]
+      },
+      "actual": {
+        "draft": "Thank you for providing the transaction references PAYMENT-A and PAYMENT-B. I have forwarded this information to our billing team to investigate the duplicate charge for your subscription renewal. We will follow up with you as soon as we have an update."
+      },
+      "latencyMs": 1169,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 258,
+        "generatedTokens": 57,
+        "totalTokens": 315
+      }
+    }
+  ]
+}

@@ -22,6 +22,11 @@ import { AI_REQUEST_TIMEOUT_MS } from '../src/ai-jobs/queue/ai-queue.constants';
 
 import { redactSensitiveText } from '../src/ai/security/ai-text-sanitizer';
 
+import {
+  UsageTrackingProvider,
+  type TokenUsage,
+} from './usage-tracking-provider';
+
 const replyEvaluationCaseSchema = z.strictObject({
   id: z.string().min(1),
 
@@ -61,6 +66,7 @@ type EvaluationResult = {
   actual: ReplyDraftOutput | null;
   latencyMs: number;
   errorCode: string | null;
+  usage: TokenUsage | null;
 };
 
 async function evaluateCase(
@@ -68,11 +74,16 @@ async function evaluateCase(
   provider: AiProvider,
 ): Promise<EvaluationResult> {
   const startedAt = performance.now();
+  const trackingProvider = new UsageTrackingProvider(provider);
 
   const signal = AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS);
 
   try {
-    const actual = await generateReplyDraft(testCase.context, provider, signal);
+    const actual = await generateReplyDraft(
+      testCase.context,
+      trackingProvider,
+      signal,
+    );
 
     signal.throwIfAborted();
 
@@ -85,6 +96,7 @@ async function evaluateCase(
       latencyMs: Math.round(performance.now() - startedAt),
 
       errorCode: null,
+      usage: trackingProvider.usage,
     };
   } catch (error) {
     return {
@@ -101,6 +113,7 @@ async function evaluateCase(
         : error instanceof AiGenerationError
           ? error.code
           : 'AI_PROCESSING_FAILED',
+      usage: trackingProvider.usage,
     };
   }
 }

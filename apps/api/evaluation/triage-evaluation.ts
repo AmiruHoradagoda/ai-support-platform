@@ -21,7 +21,10 @@ import type { TriageOutput } from '../src/ai/schemas/ai-output.schemas';
 import { AiGenerationError } from '../src/ai-jobs/ai-generation.error';
 
 import { AI_REQUEST_TIMEOUT_MS } from '../src/ai-jobs/queue/ai-queue.constants';
-
+import {
+  UsageTrackingProvider,
+  type TokenUsage,
+} from './usage-tracking-provider';
 const evaluationCaseSchema = z.strictObject({
   id: z.string().min(1),
   subject: z.string().min(1),
@@ -43,13 +46,14 @@ type EvaluationResult = {
   actual: TriageOutput | null;
   latencyMs: number;
   errorCode: string | null;
+  usage: TokenUsage | null;
 };
 async function evaluateCase(
   testCase: EvaluationCase,
   provider: AiProvider,
 ): Promise<EvaluationResult> {
   const startedAt = performance.now();
-
+  const trackingProvider = new UsageTrackingProvider(provider);
   const signal = AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS);
 
   try {
@@ -58,7 +62,7 @@ async function evaluateCase(
         subject: testCase.subject,
         description: testCase.description,
       },
-      provider,
+      trackingProvider,
       signal,
     );
 
@@ -70,6 +74,7 @@ async function evaluateCase(
       actual,
       latencyMs: Math.round(performance.now() - startedAt),
       errorCode: null,
+      usage: trackingProvider.usage,
     };
   } catch (error) {
     return {
@@ -82,6 +87,7 @@ async function evaluateCase(
         : error instanceof AiGenerationError
           ? error.code
           : 'AI_PROCESSING_FAILED',
+      usage: trackingProvider.usage,
     };
   }
 }

@@ -1,0 +1,30 @@
+{
+  "createdAt": "2026-12-28T12:13:43.946Z",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "dataset": "triage.v1.json",
+  "datasetSize": 18,
+  "evaluatedCases": 1,
+  "fullDataset": false,
+  "results": [
+    {
+      "id": "T001",
+      "expected": {
+        "category": "BUG",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "BUG",
+        "priority": "LOW",
+        "summary": "Spelling mistake in the button label on the settings page."
+      },
+      "latencyMs": 1564,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 277,
+        "generatedTokens": 37,
+        "totalTokens": 314
+      }
+    }
+  ]
+}
