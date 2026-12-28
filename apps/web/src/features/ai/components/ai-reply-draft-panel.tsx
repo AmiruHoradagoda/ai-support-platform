@@ -1,10 +1,17 @@
 "use client";
 
-import { LoadingState, ErrorState, EmptyState } from "@/components/ui/feedback";
-
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Divider,
+  Paper,
+  Stack,
+  Typography,
+} from "@mui/material";
 
 import { useAiJobs } from "../hooks/use-ai-jobs";
 import { useAiSuggestions } from "../hooks/use-ai-suggestions";
@@ -45,86 +52,158 @@ export function AiReplyDraftPanel({ userId, ticketId, canManage }: Props) {
     !hasActiveDraftJob &&
     !requestMutation.isPending;
 
+  const isGenerating = requestMutation.isPending || hasActiveDraftJob;
+
+  const suggestions = suggestionsQuery.data?.data ?? [];
+
   return (
-    <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
-      <h2 className="text-lg font-semibold">AI Reply Assistant</h2>
+    <Paper variant="outlined">
+      {/* Header */}
+      <Stack spacing={1.5} sx={{ p: 2 }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+          Reply assistant
+        </Typography>
 
-      {canManage && (
-        <Button
-          disabled={!canGenerate}
-          onClick={() => {
-            setPage(1);
-            requestMutation.mutate();
-          }}
-        >
-          {requestMutation.isPending
-            ? "Requesting..."
-            : hasActiveDraftJob
-              ? "Generating Reply..."
-              : "Generate Reply Draft"}
-        </Button>
-      )}
+        <Typography variant="body2" color="text.secondary">
+          Review generated drafts before sending them to the customer.
+        </Typography>
 
-      {jobsQuery.isError && (
-        <ErrorState
-          message="Unable to check AI job status."
-          onRetry={() => void jobsQuery.refetch()}
-        />
-      )}
+        {canManage && (
+          <Button
+            variant="contained"
+            size="small"
+            fullWidth
+            disabled={!canGenerate}
+            startIcon={
+              isGenerating ? (
+                <CircularProgress size={14} color="inherit" />
+              ) : undefined
+            }
+            onClick={() => {
+              if (!canGenerate) return;
 
-      {requestMutation.isError && (
-        <p role="alert" className="text-sm text-danger">
-          {requestMutation.error.message}
-        </p>
-      )}
+              setPage(1);
+              requestMutation.mutate();
+            }}
+          >
+            {requestMutation.isPending
+              ? "Requesting..."
+              : hasActiveDraftJob
+                ? "Generating reply..."
+                : "Generate draft"}
+          </Button>
+        )}
 
+        {jobsQuery.isError && (
+          <Alert severity="error">
+            Unable to check AI job status.
+            <Button
+              size="small"
+              disabled={jobsQuery.isFetching}
+              onClick={() => void jobsQuery.refetch()}
+            >
+              Retry
+            </Button>
+          </Alert>
+        )}
+
+        {requestMutation.isError && (
+          <Alert severity="error">{requestMutation.error.message}</Alert>
+        )}
+      </Stack>
+
+      <Divider />
+
+      {/* Draft history */}
       {suggestionsQuery.isPending && (
-        <LoadingState message="Loading reply drafts..." />
+        <Stack
+          direction="row"
+          spacing={1.5}
+          role="status"
+          sx={{ p: 2, alignItems: "center" }}
+        >
+          <CircularProgress size={16} />
+
+          <Typography variant="body2" color="text.secondary">
+            Loading reply drafts...
+          </Typography>
+        </Stack>
       )}
 
       {suggestionsQuery.isError && (
-        <ErrorState
-          message={suggestionsQuery.error.message}
-          onRetry={() => void suggestionsQuery.refetch()}
-        />
+        <Box sx={{ p: 2 }}>
+          <Alert severity="error">
+            {suggestionsQuery.error.message}
+
+            <Button
+              size="small"
+              disabled={suggestionsQuery.isFetching}
+              onClick={() => void suggestionsQuery.refetch()}
+            >
+              Retry
+            </Button>
+          </Alert>
+        </Box>
       )}
 
-      {suggestionsQuery.data?.data.length === 0 && (
-        <EmptyState
-          title="No reply drafts available yet"
-          description="Generate a reply draft to see suggestions here."
-        />
+      {suggestionsQuery.isSuccess && suggestions.length === 0 && (
+        <Box sx={{ p: 3, textAlign: "center" }}>
+          <Typography variant="body2" color="text.secondary">
+            No reply drafts available yet.
+          </Typography>
+        </Box>
       )}
 
-      {suggestionsQuery.data?.data.map((suggestion) => (
-        <ReplyDraftCard
-          key={suggestion.id}
-          suggestion={suggestion}
-          userId={userId}
-          ticketId={ticketId}
-          canManage={canManage}
-        />
-      ))}
+      <Stack divider={<Divider flexItem />}>
+        {suggestions.map((suggestion) => (
+          <ReplyDraftCard
+            key={suggestion.id}
+            suggestion={suggestion}
+            userId={userId}
+            ticketId={ticketId}
+            canManage={canManage && suggestionsQuery.isSuccess}
+          />
+        ))}
+      </Stack>
 
-      <div className="flex items-center justify-between">
-        <Button
-          variant="secondary"
-          disabled={page <= 1}
-          onClick={() => setPage(page - 1)}
-        >
-          Previous
-        </Button>
+      {/* Pagination */}
+      {(page > 1 || suggestionsQuery.data?.meta.hasMore) && (
+        <>
+          <Divider />
 
-        <span className="text-sm text-muted">Page {page}</span>
+          <Stack
+            direction="row"
+            sx={{
+              p: 1.5,
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <Button
+              size="small"
+              disabled={page <= 1}
+              onClick={() => setPage((prev) => prev - 1)}
+            >
+              Previous
+            </Button>
 
-        <Button
-          variant="secondary"
-          disabled={!suggestionsQuery.data?.meta.hasMore}
-          onClick={() => setPage(page + 1)}
-        >
-          Next
-        </Button>
-      </div>
-    </section>
+            <Typography variant="caption" color="text.secondary">
+              Page {page}
+            </Typography>
+
+            <Button
+              size="small"
+              disabled={
+                suggestionsQuery.isFetching ||
+                !suggestionsQuery.data?.meta.hasMore
+              }
+              onClick={() => setPage((prev) => prev + 1)}
+            >
+              Next
+            </Button>
+          </Stack>
+        </>
+      )}
+    </Paper>
   );
 }

@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { Button } from "@/components/ui/button";
+import { Alert, Button, Stack, TextField, Typography } from "@mui/material";
 
 import {
   replyDraftOutputSchema,
@@ -12,6 +13,8 @@ import {
 } from "../schemas/ai-output.schema";
 
 import { useReviewAiSuggestion } from "../hooks/use-review-ai-suggestion";
+
+const MAX_DRAFT_LENGTH = 4000;
 
 type Props = {
   userId: string;
@@ -35,13 +38,17 @@ export function ReplyReviewActions({
     defaultValues: result,
   });
 
+  const actionsDisabled = mutation.isPending || mutation.isSuccess;
+
   return (
-    <div className="space-y-3">
+    <Stack spacing={1.5}>
       {!editing ? (
-        <div className="flex flex-wrap gap-2">
+        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
           <Button
             type="button"
-            disabled={mutation.isPending}
+            variant="contained"
+            size="small"
+            disabled={actionsDisabled}
             onClick={() =>
               mutation.mutate({
                 action: "accept",
@@ -54,17 +61,23 @@ export function ReplyReviewActions({
 
           <Button
             type="button"
-            variant="secondary"
-            disabled={mutation.isPending}
-            onClick={() => setEditing(true)}
+            variant="outlined"
+            size="small"
+            disabled={actionsDisabled}
+            onClick={() => {
+              mutation.reset();
+              setEditing(true);
+            }}
           >
             Edit
           </Button>
 
           <Button
             type="button"
-            variant="danger"
-            disabled={mutation.isPending}
+            variant="text"
+            color="error"
+            size="small"
+            disabled={actionsDisabled}
             onClick={() =>
               mutation.mutate({
                 action: "reject",
@@ -74,12 +87,13 @@ export function ReplyReviewActions({
           >
             Reject
           </Button>
-        </div>
+        </Stack>
       ) : (
-        <form
-          className="space-y-3"
+        <Stack
+          component="form"
+          spacing={1.5}
           onSubmit={form.handleSubmit((input) => {
-            if (mutation.isPending) return;
+            if (actionsDisabled) return;
 
             mutation.mutate({
               action: "edit-reply-draft",
@@ -88,57 +102,73 @@ export function ReplyReviewActions({
             });
           })}
         >
-          <label
-            htmlFor={`draft-${suggestionId}`}
-            className="block text-sm font-medium"
-          >
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
             Edit reply draft
-          </label>
+          </Typography>
 
-          <textarea
-            id={`draft-${suggestionId}`}
-            {...form.register("draft")}
-            disabled={mutation.isPending}
-            maxLength={4000}
-            rows={6}
-            className="w-full rounded-md border border-border bg-surface p-3"
+          <Controller
+            name="draft"
+            control={form.control}
+            render={({ field: { ref, ...field }, fieldState }) => (
+              <TextField
+                {...field}
+                inputRef={ref}
+                fullWidth
+                multiline
+                minRows={5}
+                maxRows={12}
+                disabled={actionsDisabled}
+                error={Boolean(fieldState.error)}
+                helperText={
+                  fieldState.error?.message ??
+                  `${field.value.length} / ${MAX_DRAFT_LENGTH}`
+                }
+                slotProps={{
+                  htmlInput: {
+                    maxLength: MAX_DRAFT_LENGTH,
+                    "aria-label": "Edit reply draft",
+                  },
+                }}
+              />
+            )}
           />
 
-          {form.formState.errors.draft && (
-            <p className="text-sm text-danger">
-              {form.formState.errors.draft.message}
-            </p>
-          )}
-
-          <div className="flex gap-2">
-            <Button type="submit" disabled={mutation.isPending}>
-              Approve Edited Reply
+          <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
+            <Button
+              type="submit"
+              variant="contained"
+              size="small"
+              disabled={actionsDisabled}
+            >
+              Approve edited reply
             </Button>
 
             <Button
               type="button"
-              variant="secondary"
-              disabled={mutation.isPending}
+              variant="outlined"
+              size="small"
+              disabled={actionsDisabled}
               onClick={() => {
                 form.reset(result);
+                mutation.reset();
                 setEditing(false);
               }}
             >
               Cancel
             </Button>
-          </div>
-        </form>
+          </Stack>
+        </Stack>
       )}
 
       {mutation.isPending && (
-        <p className="text-sm text-muted">Saving review...</p>
+        <Typography variant="caption" color="text.secondary" role="status">
+          Saving review...
+        </Typography>
       )}
 
       {mutation.isError && (
-        <p role="alert" className="text-sm text-danger">
-          {mutation.error.message}
-        </p>
+        <Alert severity="error">{mutation.error.message}</Alert>
       )}
-    </div>
+    </Stack>
   );
 }
