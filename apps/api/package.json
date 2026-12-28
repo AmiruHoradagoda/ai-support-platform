@@ -7,7 +7,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"test/**/*.cjs\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
@@ -21,20 +21,24 @@
     "eval:safety:review": "ts-node --project tsconfig.json evaluation/safety-review.ts",
     "eval:performance": "ts-node --project tsconfig.json evaluation/performance-metrics.ts",
     "eval:cost": "ts-node --project tsconfig.json evaluation/cost-metrics.ts",
-    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" \"test/**/*.cjs\" --fix",
     "test": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js",
     "test:watch": "npm run test -- --watch",
     "test:cov": "npm run test -- --coverage",
     "test:debug": "node --experimental-vm-modules --inspect-brk ../../node_modules/jest/bin/jest.js --runInBand",
-    "test:e2e": "npm run test -- --config ./test/jest-e2e.json --runInBand && npm run test:auth-runtime",
+    "test:e2e": "npm run test:http && npm run test:auth-runtime",
     "db:migrate": "node scripts/check-migration-target.cjs && prisma migrate deploy",
     "auth:schema": "auth generate --config auth.schema.ts",
-    "test:auth-config": "node -r ts-node/register --test test/auth-config.test.cjs",
-    "test:db-integrity": "node --test test/prisma-integrity.test.cjs",
-    "test:auth-runtime": "node --test test/auth-runtime.test.cjs",
-    "lint:check": "eslint \"{src,apps,libs,test}/**/*.ts\" auth.schema.ts prisma.config.ts",
-    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" \"test/*.cjs\" \"scripts/*.cjs\" auth.schema.ts prisma.config.ts --ignore-path .prettierignore",
-    "admin:provision": "node scripts/provision-admin.cjs"
+    "test:auth-config": "node -r ts-node/register --test test/unit/auth-config.test.cjs",
+    "test:db-integrity": "node --test test/integration/database/prisma-integrity.test.cjs",
+    "test:auth-runtime": "node --test test/integration/auth/auth-runtime.test.cjs",
+    "lint:check": "eslint \"{src,apps,libs,test}/**/*.ts\" \"test/**/*.cjs\" auth.schema.ts prisma.config.ts",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" \"test/**/*.cjs\" \"scripts/*.cjs\" auth.schema.ts prisma.config.ts --ignore-path .prettierignore",
+    "admin:provision": "node scripts/provision-admin.cjs",
+    "test:unit": "npm run test -- --testPathPatterns=src/",
+    "test:node": "npm run build && node -r ts-node/register --test test/unit/*.test.cjs",
+    "test:http": "npm run test -- --config ./test/jest-integration.json --runInBand",
+    "test:worker": "node --test test/integration/ai/ai-worker.integration.cjs"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
@@ -97,19 +101,22 @@
       "json",
       "ts"
     ],
-    "rootDir": "src",
+    "rootDir": ".",
     "moduleNameMapper": {
       "^(\\.{1,2}/.*)\\.js$": "$1"
     },
-    "testRegex": ".*\\.spec\\.ts$",
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"
     },
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "src/**/*.(t|j)s"
     ],
-    "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
+    "coverageDirectory": "./coverage",
+    "testEnvironment": "node",
+    "testMatch": [
+      "<rootDir>/src/**/*.spec.ts",
+      "<rootDir>/test/integration/http/health.integration-spec.ts"
+    ]
   },
   "engines": {
     "node": "^22.22.1 || >=24.0.0"

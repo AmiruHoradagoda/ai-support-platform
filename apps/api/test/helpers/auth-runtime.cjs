@@ -30,8 +30,10 @@ const { Test } = require('@nestjs/testing');
 const { AppModule } = require('../../src/app.module.ts');
 const { PrismaService } = require('../../src/prisma/prisma.service.ts');
 const { configureApplication } = require('../../src/configure-app.ts');
-const { BodyProbeController } = require('../body-probe.controller.ts');
-const { SecurityProbeController } = require('../security-probe.controller.ts');
+const { BodyProbeController } = require('../fixtures/body-probe.controller.ts');
+const {
+  SecurityProbeController,
+} = require('../fixtures/security-probe.controller.ts');
 
 function transactionProvider(tx) {
   let savepoint = 0;

@@ -2,10 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { HealthModule } from './health.module';
-import { PrismaService } from '../prisma/prisma.service';
+import { HealthModule } from '../../../src/health/health.module';
+import { PrismaService } from '../../../src/prisma/prisma.service';
 
-jest.mock('../prisma/prisma.service', () => ({
+jest.mock('../../../src/prisma/prisma.service', () => ({
   PrismaService: class PrismaService {},
 }));
 

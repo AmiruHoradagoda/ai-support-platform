@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const {
   redactSensitiveText,
   assertNoSensitiveOutput,
-} = require('../dist/ai/security/ai-text-sanitizer');
+} = require('../../dist/ai/security/ai-text-sanitizer');
 
 test('Redact email and credentials', () => {
   const result = redactSensitiveText('Email: test@example.com, OTP: 123456');
