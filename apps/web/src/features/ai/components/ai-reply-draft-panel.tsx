@@ -23,9 +23,15 @@ type Props = {
   userId: string;
   ticketId: string;
   canManage: boolean;
+  showGenerate?: boolean;
 };
 
-export function AiReplyDraftPanel({ userId, ticketId, canManage }: Props) {
+export function AiReplyDraftPanel({
+  userId,
+  ticketId,
+  canManage,
+  showGenerate = true,
+}: Props) {
   const [page, setPage] = useState(1);
 
   const jobsQuery = useAiJobs(userId, ticketId);
@@ -68,7 +74,7 @@ export function AiReplyDraftPanel({ userId, ticketId, canManage }: Props) {
           Review generated drafts before sending them to the customer.
         </Typography>
 
-        {canManage && (
+        {showGenerate && canManage && (
           <Button
             variant="contained"
             size="small"

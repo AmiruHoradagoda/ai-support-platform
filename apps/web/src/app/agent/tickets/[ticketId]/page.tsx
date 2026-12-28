@@ -86,8 +86,9 @@ export default function AgentTicketDetailsPage() {
               key={ticket.id}
               userId={userId}
               ticketId={ticket.id}
-              canSend={isAssignedToMe && ticket.status !== "CLOSED"}
               workspaceMode
+              canSend={isAssignedToMe && ticket.status !== "CLOSED"}
+              canUseAi={isAssignedToMe && ticket.status !== "CLOSED"}
             />
           )}
         </div>
@@ -167,12 +168,19 @@ export default function AgentTicketDetailsPage() {
                   canReview={ticket.status !== "CLOSED"}
                 />
 
-                <AiReplyDraftPanel
-                  key={`reply-${ticket.id}`}
-                  userId={userId}
-                  ticketId={ticket.id}
-                  canManage={ticket.status !== "CLOSED"}
-                />
+                <details>
+                  <summary className="cursor-pointer text-sm font-medium">
+                    Draft history
+                  </summary>
+
+                  <AiReplyDraftPanel
+                    key={`reply-${ticket.id}`}
+                    userId={userId}
+                    ticketId={ticket.id}
+                    canManage={ticket.status !== "CLOSED"}
+                    showGenerate={false}
+                  />
+                </details>
               </div>
 
               {/* Ticket Management Panel */}

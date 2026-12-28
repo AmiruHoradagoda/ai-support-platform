@@ -25,12 +25,14 @@ import { MessageComposer } from "./message-composer";
 import { RealtimeStatus } from "./realtime-status";
 
 import type { TicketMessage } from "../types";
+import { ConversationComposer } from "./conversation-composer";
 
 type Props = {
   userId: string;
   ticketId: string;
   canSend: boolean;
   workspaceMode?: boolean;
+  canUseAi?: boolean;
 };
 
 export function TicketConversation(props: Props) {
@@ -46,6 +48,7 @@ function TicketConversationContent({
   ticketId,
   canSend,
   workspaceMode = false,
+  canUseAi = false,
 }: Props) {
   const isDesktop = useMediaQuery("(min-width: 80rem)");
 
@@ -228,7 +231,11 @@ function TicketConversationContent({
 
           <Box sx={{ p: { xs: 1.5, sm: 2 } }}>
             {canSend ? (
-              <MessageComposer userId={userId} ticketId={ticketId} />
+              canUseAi ? (
+                <ConversationComposer userId={userId} ticketId={ticketId} />
+              ) : (
+                <MessageComposer userId={userId} ticketId={ticketId} />
+              )
             ) : (
               <Typography variant="body2" color="text.secondary">
                 This conversation is read-only.

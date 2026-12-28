@@ -83,11 +83,12 @@ export default function AdminTicketDetailsPage() {
         {/* Main content */}
         <div className="min-w-0 space-y-4">
           <TicketConversation
-            key={`conversation-${ticket.id}`}
+            key={ticket.id}
             userId={userId}
             ticketId={ticket.id}
-            canSend={canManage}
             workspaceMode
+            canSend={canManage}
+            canUseAi={canManage}
           />
         </div>
 
@@ -151,12 +152,19 @@ export default function AdminTicketDetailsPage() {
                 canReview={canManage}
               />
 
-              <AiReplyDraftPanel
-                key={`reply-${ticket.id}`}
-                userId={userId}
-                ticketId={ticket.id}
-                canManage={canManage}
-              />
+              <details>
+                <summary className="cursor-pointer text-sm font-medium">
+                  Draft history
+                </summary>
+
+                <AiReplyDraftPanel
+                  key={`reply-${ticket.id}`}
+                  userId={userId}
+                  ticketId={ticket.id}
+                  canManage={canManage}
+                  showGenerate={false}
+                />
+              </details>
             </Stack>
           </div>
 
