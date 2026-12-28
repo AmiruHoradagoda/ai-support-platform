@@ -1,5 +1,6 @@
 import 'dotenv/config';
 
+import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -15,6 +16,7 @@ import { GeminiProvider } from '../src/ai/providers/gemini.provider';
 import type { AiProvider } from '../src/ai/providers/ai-provider.interface';
 
 import { generateTriageSuggestion } from '../src/ai/triage/generate-triage-suggestion';
+import { TRIAGE_SYSTEM_INSTRUCTION } from '../src/ai/triage/triage.prompt';
 
 import type { TriageOutput } from '../src/ai/schemas/ai-output.schemas';
 
@@ -138,6 +140,10 @@ async function main() {
     provider: config.provider,
     model: config.model,
     dataset: 'triage.v1.json',
+    datasetSha256: createHash('sha256').update(rawDataset).digest('hex'),
+    promptSha256: createHash('sha256')
+      .update(TRIAGE_SYSTEM_INSTRUCTION)
+      .digest('hex'),
     datasetSize: dataset.length,
     evaluatedCases: results.length,
     fullDataset: limit === dataset.length,
