@@ -739,6 +739,20 @@ try {
 
 Paste only the complete signed cookie value at these prompts; the helper adds its name. Review tests change real suggestions, ticket classifications, messages and activity records without rollback. Use synthetic data. Rerunning requires fresh pending suggestions. A failed generation job has no suggestion until a later successful execution.
 
+## AI Evaluation
+
+The repository includes a reproducible evaluation pipeline with versioned synthetic development and holdout datasets, shared schema validation, dataset hashes, and preserved raw reports.
+
+- Triage accuracy, confusion matrices, and per-class precision, recall, and F1-score.
+- Reply quality assessment using five scored criteria and critical safety overrides.
+- Offline safety tests and adversarial output reviews labeled `LLM_AS_JUDGE`, not human evaluation.
+- Evidence-based prompt regression comparisons and separate holdout validation.
+- Generation failure rates, P50/P95 latency, token usage coverage, and estimated cost rather than actual billing.
+
+The datasets are synthetic and are not independently human-validated. Existing evidence includes rejected V2 prompt promotion recommendations, missing historical reply baselines, and pending holdout judge reviews; it does not establish production-grade reliability.
+
+See the [AI Evaluation Report](docs/ai-evaluation.md) for actual results, acceptance outcomes, and remaining gaps, and the [Evaluation Runbook](apps/api/evaluation/README.md) for commands and report formats.
+
 ## Development Roadmap
 
 | Phase | Deliverable | Status |

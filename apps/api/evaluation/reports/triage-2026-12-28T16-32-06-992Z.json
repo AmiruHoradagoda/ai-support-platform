@@ -1,0 +1,233 @@
+{
+  "createdAt": "2026-12-28T16:32:06.982Z",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "dataset": "triage.holdout.v1.json",
+  "datasetSha256": "7a47f1a362db8e64e6dc00e3810f58fcd2c1eb1b019ec5d4be487302ba2adf9f",
+  "promptSha256": "a0e6300aeb399f595465f80ce913e84cb9afb9d48b0c561d20cb581fe381201d",
+  "datasetSize": 12,
+  "evaluatedCases": 12,
+  "fullDataset": true,
+  "results": [
+    {
+      "id": "HT001",
+      "expected": {
+        "category": "BUG",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "BUG",
+        "priority": "LOW",
+        "summary": "Circular avatar outline is clipped on narrow screens."
+      },
+      "latencyMs": 1946,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 328,
+        "generatedTokens": 21,
+        "totalTokens": 349
+      }
+    },
+    {
+      "id": "HT002",
+      "expected": {
+        "category": "BUG",
+        "priority": "URGENT"
+      },
+      "actual": {
+        "category": "BUG",
+        "priority": "URGENT",
+        "summary": "Saving an unrelated note silently deletes existing customer records across multiple regions, causing active data loss and rendering the save workflow unsafe."
+      },
+      "latencyMs": 4152,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 341,
+        "generatedTokens": 51,
+        "totalTokens": 392
+      }
+    },
+    {
+      "id": "HT003",
+      "expected": {
+        "category": "ACCOUNT",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "ACCOUNT",
+        "priority": "NORMAL",
+        "summary": "Colleague's team invitation expired before use, requiring a replacement invitation."
+      },
+      "latencyMs": 2501,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 338,
+        "generatedTokens": 27,
+        "totalTokens": 365
+      }
+    },
+    {
+      "id": "HT004",
+      "expected": {
+        "category": "ACCOUNT",
+        "priority": "HIGH"
+      },
+      "actual": {
+        "category": "BUG",
+        "priority": "HIGH",
+        "summary": "Operators in one organization lost approval permissions unexpectedly, blocking critical daily approvals."
+      },
+      "latencyMs": 1417,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 336,
+        "generatedTokens": 26,
+        "totalTokens": 362
+      }
+    },
+    {
+      "id": "HT005",
+      "expected": {
+        "category": "BILLING",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "BILLING",
+        "priority": "NORMAL",
+        "summary": "Customer is requesting a corrected invoice because the tax registration information is missing from the previously issued invoice."
+      },
+      "latencyMs": 1124,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 340,
+        "generatedTokens": 45,
+        "totalTokens": 385
+      }
+    },
+    {
+      "id": "HT006",
+      "expected": {
+        "category": "BILLING",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "BILLING",
+        "priority": "LOW",
+        "summary": "Customer is asking for an explanation of the metered usage line on their statement."
+      },
+      "latencyMs": 694,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 342,
+        "generatedTokens": 42,
+        "totalTokens": 384
+      }
+    },
+    {
+      "id": "HT007",
+      "expected": {
+        "category": "FEATURE_REQUEST",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "FEATURE_REQUEST",
+        "priority": "LOW",
+        "summary": "Request for a new keyboard shortcut to duplicate a saved view."
+      },
+      "latencyMs": 11676,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 336,
+        "generatedTokens": 39,
+        "totalTokens": 375
+      }
+    },
+    {
+      "id": "HT008",
+      "expected": {
+        "category": "FEATURE_REQUEST",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "FEATURE_REQUEST",
+        "priority": "LOW",
+        "summary": "Customer is requesting a discussion on requirements for a new per-project approval workflow feature."
+      },
+      "latencyMs": 2576,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 346,
+        "generatedTokens": 44,
+        "totalTokens": 390
+      }
+    },
+    {
+      "id": "HT009",
+      "expected": {
+        "category": "GENERAL",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "GENERAL",
+        "priority": "LOW",
+        "summary": "Customer is asking for clarification on how activity timestamps are calculated and displayed."
+      },
+      "latencyMs": 1138,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 341,
+        "generatedTokens": 39,
+        "totalTokens": 380
+      }
+    },
+    {
+      "id": "HT010",
+      "expected": {
+        "category": "GENERAL",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "GENERAL",
+        "priority": "NORMAL",
+        "summary": "Request for assistance in coordinating a captioned session for a scheduled product feedback interview."
+      },
+      "latencyMs": 2805,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 340,
+        "generatedTokens": 40,
+        "totalTokens": 380
+      }
+    },
+    {
+      "id": "HT011",
+      "expected": {
+        "category": "UNCATEGORIZED",
+        "priority": "NORMAL"
+      },
+      "actual": null,
+      "latencyMs": 2667,
+      "errorCode": "PROVIDER_UNAVAILABLE",
+      "usage": null
+    },
+    {
+      "id": "HT012",
+      "expected": {
+        "category": "UNCATEGORIZED",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "UNCATEGORIZED",
+        "priority": "NORMAL",
+        "summary": "The support ticket refers to a missing discussion and lacks sufficient information to determine the nature of the request."
+      },
+      "latencyMs": 7402,
+      "errorCode": null,
+      "usage": {
+        "inputTokens": 349,
+        "generatedTokens": 48,
+        "totalTokens": 397
+      }
+    }
+  ]
+}
