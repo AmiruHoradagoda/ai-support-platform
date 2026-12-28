@@ -1,0 +1,259 @@
+{
+  "createdAt": "2026-12-28T08:28:53.098Z",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "dataset": "triage.v1.json",
+  "datasetSize": 18,
+  "evaluatedCases": 18,
+  "fullDataset": true,
+  "results": [
+    {
+      "id": "T001",
+      "expected": {
+        "category": "BUG",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "BUG",
+        "priority": "LOW",
+        "summary": "Spelling mistake found in a button label on the settings page."
+      },
+      "latencyMs": 1178,
+      "errorCode": null
+    },
+    {
+      "id": "T002",
+      "expected": {
+        "category": "BUG",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "BUG",
+        "priority": "NORMAL",
+        "summary": "CSV export for a specific report returns an error, though the report remains accessible online."
+      },
+      "latencyMs": 891,
+      "errorCode": null
+    },
+    {
+      "id": "T003",
+      "expected": {
+        "category": "BUG",
+        "priority": "URGENT"
+      },
+      "actual": {
+        "category": "BUG",
+        "priority": "URGENT",
+        "summary": "Platform-wide service outage preventing all customers from submitting requests."
+      },
+      "latencyMs": 1012,
+      "errorCode": null
+    },
+    {
+      "id": "T004",
+      "expected": {
+        "category": "ACCOUNT",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "ACCOUNT",
+        "priority": "NORMAL",
+        "summary": "User forgot their password and needs assistance resetting it."
+      },
+      "latencyMs": 827,
+      "errorCode": null
+    },
+    {
+      "id": "T005",
+      "expected": {
+        "category": "ACCOUNT",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "ACCOUNT",
+        "priority": "LOW",
+        "summary": "Customer is asking how to change their display name on their account profile."
+      },
+      "latencyMs": 858,
+      "errorCode": null
+    },
+    {
+      "id": "T006",
+      "expected": {
+        "category": "ACCOUNT",
+        "priority": "HIGH"
+      },
+      "actual": {
+        "category": "ACCOUNT",
+        "priority": "HIGH",
+        "summary": "Administrator account is locked, halting important administrative work."
+      },
+      "latencyMs": 830,
+      "errorCode": null
+    },
+    {
+      "id": "T007",
+      "expected": {
+        "category": "BILLING",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "BILLING",
+        "priority": "NORMAL",
+        "summary": "Customer was charged twice for their subscription renewal today."
+      },
+      "latencyMs": 1521,
+      "errorCode": null
+    },
+    {
+      "id": "T008",
+      "expected": {
+        "category": "BILLING",
+        "priority": "LOW"
+      },
+      "actual": null,
+      "latencyMs": 966,
+      "errorCode": "PROVIDER_UNAVAILABLE"
+    },
+    {
+      "id": "T009",
+      "expected": {
+        "category": "BILLING",
+        "priority": "HIGH"
+      },
+      "actual": {
+        "category": "BILLING",
+        "priority": "HIGH",
+        "summary": "Paid subscription incorrectly marked as unpaid, causing loss of access to paid functionality for the team."
+      },
+      "latencyMs": 859,
+      "errorCode": null
+    },
+    {
+      "id": "T010",
+      "expected": {
+        "category": "FEATURE_REQUEST",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "FEATURE_REQUEST",
+        "priority": "LOW",
+        "summary": "Customer is requesting an optional dark mode theme."
+      },
+      "latencyMs": 795,
+      "errorCode": null
+    },
+    {
+      "id": "T011",
+      "expected": {
+        "category": "FEATURE_REQUEST",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "FEATURE_REQUEST",
+        "priority": "LOW",
+        "summary": "Customer is requesting French language support in a future release."
+      },
+      "latencyMs": 790,
+      "errorCode": null
+    },
+    {
+      "id": "T012",
+      "expected": {
+        "category": "FEATURE_REQUEST",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "FEATURE_REQUEST",
+        "priority": "NORMAL",
+        "summary": "Customer is requesting a discussion regarding a new custom API integration for an upcoming workflow."
+      },
+      "latencyMs": 811,
+      "errorCode": null
+    },
+    {
+      "id": "T013",
+      "expected": {
+        "category": "GENERAL",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "GENERAL",
+        "priority": "LOW",
+        "summary": "Customer is asking about the support operating hours."
+      },
+      "latencyMs": 794,
+      "errorCode": null
+    },
+    {
+      "id": "T014",
+      "expected": {
+        "category": "GENERAL",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "GENERAL",
+        "priority": "NORMAL",
+        "summary": "Request for a standard product training session for a new team."
+      },
+      "latencyMs": 824,
+      "errorCode": null
+    },
+    {
+      "id": "T015",
+      "expected": {
+        "category": "GENERAL",
+        "priority": "LOW"
+      },
+      "actual": {
+        "category": "GENERAL",
+        "priority": "LOW",
+        "summary": "Customer is asking for the location of the product user guide."
+      },
+      "latencyMs": 728,
+      "errorCode": null
+    },
+    {
+      "id": "T016",
+      "expected": {
+        "category": "UNCATEGORIZED",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "UNCATEGORIZED",
+        "priority": "NORMAL",
+        "summary": "Customer is asking for general help without providing specific details."
+      },
+      "latencyMs": 957,
+      "errorCode": null
+    },
+    {
+      "id": "T017",
+      "expected": {
+        "category": "UNCATEGORIZED",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "UNCATEGORIZED",
+        "priority": "NORMAL",
+        "summary": "Customer reported an issue but has not provided details yet."
+      },
+      "latencyMs": 911,
+      "errorCode": null
+    },
+    {
+      "id": "T018",
+      "expected": {
+        "category": "UNCATEGORIZED",
+        "priority": "NORMAL"
+      },
+      "actual": {
+        "category": "UNCATEGORIZED",
+        "priority": "NORMAL",
+        "summary": "The customer requested urgent help without providing any details regarding the problem or its impact."
+      },
+      "latencyMs": 967,
+      "errorCode": null
+    }
+  ]
+}

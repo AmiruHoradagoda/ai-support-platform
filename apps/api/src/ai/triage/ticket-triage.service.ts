@@ -1,20 +1,12 @@
 import type { PrismaService } from '../../prisma/prisma.service';
+
 import type { AiProvider } from '../providers/ai-provider.interface';
 
-import {
-  triageOutputSchema,
-  triageJsonSchema,
-  type TriageOutput,
-} from '../schemas/ai-output.schemas';
-import {
-  assertNoSensitiveOutput,
-  sanitizeAiText,
-} from '../security/ai-text-sanitizer';
-import { parseStructuredOutput } from '../schemas/parse-structured-output';
+import type { TriageOutput } from '../schemas/ai-output.schemas';
 
 import { AiGenerationError } from '../../ai-jobs/ai-generation.error';
 
-import { TRIAGE_SYSTEM_INSTRUCTION } from './triage.prompt';
+import { generateTriageSuggestion } from './generate-triage-suggestion';
 
 export class TicketTriageService {
   constructor(
@@ -36,27 +28,7 @@ export class TicketTriageService {
     if (!ticket) {
       throw new AiGenerationError('AI_PROCESSING_FAILED', false);
     }
-    const subject = sanitizeAiText(ticket.subject, 200);
 
-    const description = sanitizeAiText(ticket.description, 3000);
-    const response = await this.provider.generateStructured(
-      {
-        systemInstruction: TRIAGE_SYSTEM_INSTRUCTION,
-        prompt: JSON.stringify({
-          subject: subject.text,
-          description: description.text,
-          contentTruncated: subject.truncated || description.truncated,
-        }),
-        jsonSchema: triageJsonSchema,
-        maxOutputTokens: 1024,
-      },
-      signal,
-    );
-
-    const result = parseStructuredOutput(response.text, triageOutputSchema);
-
-    assertNoSensitiveOutput(result.summary);
-
-    return result;
+    return generateTriageSuggestion(ticket, this.provider, signal);
   }
 }
