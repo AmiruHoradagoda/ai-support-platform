@@ -7,7 +7,7 @@ import type { Prisma } from '../generated/prisma/client';
 
 import { AiJobLifecycleService } from './ai-job-lifecycle.service';
 import type { AiSuggestionGenerator } from './ai-suggestion-generator';
-
+import { Logger } from '@nestjs/common';
 import {
   AI_JOB_NAME,
   buildQueueJobId,
@@ -20,6 +20,7 @@ import {
   AI_REQUEST_TIMEOUT_MS,
 } from './queue/ai-queue.constants';
 export class AiJobProcessor {
+  private readonly logger = new Logger(AiJobProcessor.name);
   constructor(
     private readonly lifecycle: AiJobLifecycleService,
     private readonly generator: AiSuggestionGenerator,
@@ -78,6 +79,10 @@ export class AiJobProcessor {
       throw new Error('JOB_NOT_CLAIMABLE');
     }
 
+    this.logger.log(
+      `AI job started: ${payload.aiJobId}, attempt: ${run.attempts}`,
+    );
+
     let result: Prisma.InputJsonObject;
 
     const signal = AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS);
@@ -109,6 +114,10 @@ export class AiJobProcessor {
           throw new Error('STALE_JOB_ATTEMPT');
         }
 
+        this.logger.warn(
+          `AI job retry scheduled: ${payload.aiJobId}, code: ${failure.code}`,
+        );
+
         throw failure;
       }
 
@@ -118,6 +127,10 @@ export class AiJobProcessor {
         throw new Error('STALE_JOB_ATTEMPT');
       }
 
+      this.logger.error(
+        `AI job failed: ${payload.aiJobId}, code: ${failure.code}`,
+      );
+
       throw new UnrecoverableError(failure.code);
     }
 
@@ -126,5 +139,6 @@ export class AiJobProcessor {
     if (!completed) {
       throw new Error('STALE_JOB_ATTEMPT');
     }
+    this.logger.log(`AI job succeeded: ${payload.aiJobId}`);
   }
 }
