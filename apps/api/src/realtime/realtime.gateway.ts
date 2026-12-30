@@ -20,23 +20,36 @@ import { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { OnEvent } from '@nestjs/event-emitter';
 import type { MessageCreatedEvent } from '../messages/events/message-created.event';
 import type { TicketStatusChangedEvent } from '../tickets/events/ticket-status-changed.event';
+import { requiredOrigin } from '../auth/auth.config';
 
-const allowedOrigin = 'http://localhost:3000';
+function isAllowedFrontendOrigin(origin: string | undefined): boolean {
+  try {
+    const allowedOrigin = requiredOrigin(process.env, 'FRONTEND_URL');
 
+    return origin === allowedOrigin;
+  } catch {
+    return false;
+  }
+}
 @WebSocketGateway({
   namespace: '/support',
 
   cors: {
-    origin: allowedOrigin,
+    origin: (
+      origin: string | undefined,
+      callback: (error: Error | null, allowed?: boolean) => void,
+    ) => {
+      callback(null, isAllowedFrontendOrigin(origin));
+    },
+
     credentials: true,
   },
 
-  // Check the origin during the WebSocket handshake.
   allowRequest: (
     request: IncomingMessage,
     callback: (error: string | null, allowed: boolean) => void,
   ) => {
-    callback(null, request.headers.origin === allowedOrigin);
+    callback(null, isAllowedFrontendOrigin(request.headers.origin));
   },
 })
 @UseGuards(RealtimeAuthGuard)
