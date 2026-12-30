@@ -35,7 +35,8 @@
     "lint:check": "eslint \"{src,apps,libs,test}/**/*.ts\" \"test/**/*.cjs\" auth.schema.ts prisma.config.ts",
     "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" \"test/**/*.cjs\" \"scripts/*.cjs\" auth.schema.ts prisma.config.ts --ignore-path .prettierignore",
     "admin:provision": "node scripts/provision-admin.cjs",
-    "test:unit": "npm run test -- --testPathPatterns=src/",
+    "test:unit": "npm run test --",
+    "test:fast": "npm run test:unit -- --runInBand && npm run test:node",
     "test:node": "npm run build && node -r ts-node/register --test test/unit/*.test.cjs",
     "test:http": "npm run test -- --config ./test/jest-integration.json --runInBand",
     "test:worker": "node --test test/integration/ai/ai-worker.integration.cjs"
@@ -114,8 +115,7 @@
     "coverageDirectory": "./coverage",
     "testEnvironment": "node",
     "testMatch": [
-      "<rootDir>/src/**/*.spec.ts",
-      "<rootDir>/test/integration/http/health.integration-spec.ts"
+      "<rootDir>/src/**/*.spec.ts"
     ]
   },
   "engines": {
