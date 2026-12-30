@@ -8,7 +8,13 @@ import { TicketAccessService } from '../tickets/ticket-access.service';
 import { ActivityService } from '../activity/activity.service';
 import { ROLES } from '../auth/types/role';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
-import { ActivityAction, TicketStatus } from '../generated/prisma/enums';
+import {
+  ActivityAction,
+  AiJobType,
+  AiJobStatus,
+  TicketStatus,
+  AiReviewStatus,
+} from '../generated/prisma/enums';
 
 describe('MessagesService', () => {
   let service: MessagesService;
@@ -23,6 +29,9 @@ describe('MessagesService', () => {
 
     message: {
       create: jest.fn(),
+    },
+    aiSuggestion: {
+      findFirst: jest.fn(),
     },
   };
 
@@ -203,6 +212,156 @@ describe('MessagesService', () => {
       expect(result).toEqual(message);
 
       expect(eventsMock.emitAsync).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('sendApprovedReply', () => {
+    const suggestionId = 'suggestion-1';
+    const ticketId = 'ticket-1';
+
+    const agent: AuthenticatedUser = {
+      id: 'agent-1',
+      name: 'Support Agent',
+      email: 'agent@example.invalid',
+      role: ROLES.AGENT,
+      active: true,
+    };
+
+    const suggestion = {
+      id: suggestionId,
+
+      reviewStatus: AiReviewStatus.ACCEPTED,
+
+      reviewedResult: {
+        draft: 'Please try resetting your password.',
+      },
+
+      job: {
+        ticketId,
+        type: AiJobType.REPLY_DRAFT,
+        status: AiJobStatus.SUCCEEDED,
+
+        ticket: {
+          id: ticketId,
+          status: TicketStatus.OPEN,
+        },
+      },
+
+      sentMessage: null,
+    };
+
+    const message = {
+      id: 'message-1',
+      ticketId,
+      authorId: agent.id,
+      body: suggestion.reviewedResult.draft,
+      createdAt: new Date('2026-12-01T00:00:00Z'),
+      author: {
+        id: agent.id,
+        name: agent.name,
+      },
+    };
+
+    function mockSuggestion(value: unknown) {
+      tx.aiSuggestion.findFirst
+        .mockResolvedValueOnce({
+          job: {
+            ticketId,
+          },
+        })
+        .mockResolvedValueOnce(value);
+    }
+
+    it('should send an approved reply as a message', async () => {
+      // Arrange
+      mockSuggestion(suggestion);
+
+      tx.message.create.mockResolvedValue(message);
+
+      // Act
+      const result = await service.sendApprovedReply(suggestionId, agent);
+
+      // Assert
+      expect(result).toEqual(message);
+
+      expect(tx.message.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            ticketId,
+            authorId: agent.id,
+            body: suggestion.reviewedResult.draft,
+            aiSuggestionId: suggestionId,
+          },
+        }),
+      );
+
+      expect(activityMock.record).toHaveBeenCalledTimes(1);
+
+      expect(eventsMock.emitAsync).toHaveBeenCalledWith(
+        'message.created',
+        message,
+      );
+    });
+
+    it.each([AiReviewStatus.PENDING, AiReviewStatus.REJECTED])(
+      'should not send a reply with status %s',
+      async (reviewStatus) => {
+        mockSuggestion({
+          ...suggestion,
+          reviewStatus,
+        });
+
+        await expect(
+          service.sendApprovedReply(suggestionId, agent),
+        ).rejects.toThrow(ConflictException);
+
+        expect(tx.message.create).not.toHaveBeenCalled();
+
+        expect(eventsMock.emitAsync).not.toHaveBeenCalled();
+      },
+    );
+
+    it('should return the existing message when the reply was already sent', async () => {
+      // Arrange
+      mockSuggestion({
+        ...suggestion,
+        sentMessage: message,
+      });
+
+      // Act
+      const result = await service.sendApprovedReply(suggestionId, agent);
+
+      // Assert
+      expect(result).toEqual(message);
+
+      expect(tx.message.create).not.toHaveBeenCalled();
+
+      expect(activityMock.record).not.toHaveBeenCalled();
+
+      expect(eventsMock.emitAsync).not.toHaveBeenCalled();
+    });
+
+    it('should not send an approved reply to a closed ticket', async () => {
+      mockSuggestion({
+        ...suggestion,
+
+        job: {
+          ...suggestion.job,
+
+          ticket: {
+            ...suggestion.job.ticket,
+            status: TicketStatus.CLOSED,
+          },
+        },
+      });
+
+      await expect(
+        service.sendApprovedReply(suggestionId, agent),
+      ).rejects.toThrow(ConflictException);
+
+      expect(tx.message.create).not.toHaveBeenCalled();
+
+      expect(eventsMock.emitAsync).not.toHaveBeenCalled();
     });
   });
 });
