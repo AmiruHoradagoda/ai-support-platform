@@ -1,0 +1,16 @@
+.git
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/*.tsbuildinfo
+**/*.log
+
+**/.env
+**/.env.*
+**/.npmrc
+
+apps/api/src/generated/prisma
+
+.vscode
+.idea
