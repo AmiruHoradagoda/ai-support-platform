@@ -1,18 +1,18 @@
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { AuthService } from '@thallesp/nestjs-better-auth';
-import { ROLES } from '../src/auth/types/role';
-import type { Role } from '../src/auth/types/role';
+import { ROLES } from '../../../src/auth/types/role';
+import type { Role } from '../../../src/auth/types/role';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { AppModule } from '../src/app.module';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { configureApplication } from '../src/configure-app';
+import { AppModule } from '../../../src/app.module';
+import { PrismaService } from '../../../src/prisma/prisma.service';
+import { configureApplication } from '../../../src/configure-app';
 import {
   SecurityProbeController,
   PublicPolicyController,
-} from './security-probe.controller';
-import { BodyProbeController } from './body-probe.controller';
+} from '../../fixtures/security-probe.controller';
+import { BodyProbeController } from '../../fixtures/body-probe.controller';
 
 // Real HTTP routes and guards, with mocked sessions and database reads.
 // Real cookie/password/database behavior is tested in auth-runtime.test.cjs.

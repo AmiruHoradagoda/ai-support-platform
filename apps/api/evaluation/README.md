@@ -212,7 +212,7 @@ All artifacts live under reports/. Source raw filenames are shared across datase
 ## Offline tests and current gaps
 
 ```powershell
-node -r ts-node/register --test test/evaluation-datasets.test.cjs
+node -r ts-node/register --test test/unit/evaluation-datasets.test.cjs
 npm run test -- --runInBand src/ai/security/ai-safety.spec.ts
 ```
 

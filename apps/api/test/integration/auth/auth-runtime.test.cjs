@@ -5,19 +5,21 @@ const {
   withRollbackDatabase,
   withDatabaseClient,
   sessionCookie: getSessionCookie,
-} = require('./helpers/auth-runtime.cjs');
+} = require('../../helpers/auth-runtime.cjs');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { test } = require('node:test');
 const request = require('supertest');
 const argon2 = require('argon2');
-const { TicketsService } = require('../src/tickets/tickets.service.ts');
+const { TicketsService } = require('../../../src/tickets/tickets.service.ts');
 
 const {
   TicketAccessService,
-} = require('../src/tickets/ticket-access.service.ts');
+} = require('../../../src/tickets/ticket-access.service.ts');
 
-const { ActivityService } = require('../src/activity/activity.service.ts');
+const {
+  ActivityService,
+} = require('../../../src/activity/activity.service.ts');
 test(
   'Better Auth runtime lifecycle (rollback-only database)',
   { timeout: 120000 },

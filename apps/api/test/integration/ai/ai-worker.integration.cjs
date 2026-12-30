@@ -6,17 +6,23 @@ const { setTimeout: sleep } = require('node:timers/promises');
 
 const { NestFactory } = require('@nestjs/core');
 
-const { AiWorkerModule } = require('../dist/ai-jobs/ai-worker.module');
-const { PrismaService } = require('../dist/prisma/prisma.service');
+const { AiWorkerModule } = require('../../../dist/ai-jobs/ai-worker.module');
+const { PrismaService } = require('../../../dist/prisma/prisma.service');
 
 const {
   AiJobLifecycleService,
-} = require('../dist/ai-jobs/ai-job-lifecycle.service');
-const { AiJobProcessor } = require('../dist/ai-jobs/ai-job.processor');
-const { AiGenerationError } = require('../dist/ai-jobs/ai-generation.error');
+} = require('../../../dist/ai-jobs/ai-job-lifecycle.service');
+const { AiJobProcessor } = require('../../../dist/ai-jobs/ai-job.processor');
+const {
+  AiGenerationError,
+} = require('../../../dist/ai-jobs/ai-generation.error');
 
-const { AiQueueProducer } = require('../dist/ai-jobs/queue/ai-queue.producer');
-const { createAiWorker } = require('../dist/ai-jobs/queue/ai-queue.worker');
+const {
+  AiQueueProducer,
+} = require('../../../dist/ai-jobs/queue/ai-queue.producer');
+const {
+  createAiWorker,
+} = require('../../../dist/ai-jobs/queue/ai-queue.worker');
 const scenarios = [
   {
     name: 'Temporary failure followed by successful retry',

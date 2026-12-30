@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
 const { test } = require('node:test');
-const { createAuth } = require('../src/auth/auth.config.ts');
+const { createAuth } = require('../../src/auth/auth.config.ts');
 const { parseUserInput } = require('better-auth/db');
 
 // Synthetic configuration only. These tests do not connect to PostgreSQL.

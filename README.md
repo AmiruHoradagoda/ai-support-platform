@@ -223,10 +223,13 @@ Database schema changes are managed through version-controlled migrations rather
 Run from the repository root with the development environment configured:
 
 ```
-# Backend unit tests
-npm run test --workspace=apps/api
+# Backend colocated unit tests
+npm run test:unit --workspace=apps/api -- --runInBand
 
-# Backend end-to-end tests
+# Deterministic Node.js unit tests (builds dist first)
+npm run test:node --workspace=apps/api
+
+# Combined HTTP + database auth tests (only with a confirmed isolated database)
 npm run test:e2e --workspace=apps/api
 
 # Backend build
@@ -237,7 +240,7 @@ npm run lint --workspace=apps/web
 npm run build --workspace=apps/web
 ```
 
-The auth runtime and integrity tests require the isolated local PostgreSQL database. Run the validation commands after source changes before merging; test counts change as coverage grows. The manual realtime delivery test below also requires a running API and a valid session. Backend tests do not verify browser authentication or dashboard interactions. Use the frontend checks and manual workflow below; production deployment remains outside this verification.
+See the [backend testing guide](apps/api/test/README.md) for suite boundaries and prerequisites. The default API `npm test` preserves the previous Jest selection, including the relocated mocked health HTTP tests; `test:unit` selects only colocated unit tests. `test:http` runs both mocked HTTP suites. The auth runtime and integrity tests require the isolated local PostgreSQL database. Run the validation commands after source changes before merging; test counts change as coverage grows. The manual realtime delivery test below also requires a running API and a valid session. Backend tests do not verify browser authentication or dashboard interactions. Use the frontend checks and manual workflow below; production deployment remains outside this verification.
 
 ## Better Auth Configuration (Step 2.2B)
 
@@ -391,7 +394,7 @@ npm run format:check --workspace=apps/api
 
 The e2e script runs both existing Jest HTTP tests and the database-backed auth contract. Auth e2e accepts only local ai\_support\_better\_auth. It injects an interactive transaction client into the real AppModule, wraps nested auth transactions with savepoints, and unconditionally rolls back all synthetic records. Before/after table counts verify cleanup. The separate concurrency case uses real database connections, creates isolated fixtures, and deletes only those fixtures in a finally block. No migrations, resets, truncation or schema deletion run. The ordinary parsing probe exists only in tests. Synthetic forwarded IPs keep independent rate-limit cases separate; the rate-limit test deliberately reuses one IP. Security policy is not disabled for testing. Do not run this suite concurrently with application writers, since its count comparison assumes a stable database.
 
-Authentication policy tests are in `apps/api/test/auth-config.test.cjs`. Mocked HTTP access-policy tests are in `app.e2e-spec.ts`. Real session/password/database tests are in `auth-runtime.test.cjs`, with setup and rollback helpers in `test/helpers/auth-runtime.cjs`. These use NestJS's existing `Test.createTestingModule()` utilities. No separate production testing module is needed.
+Authentication policy tests are in `apps/api/test/unit/auth-config.test.cjs`. Mocked HTTP access-policy tests are in `test/integration/http/access-policies.integration-spec.ts`. Real session/password/database tests are in `test/integration/auth/auth-runtime.test.cjs`, with setup and rollback helpers in `test/helpers/auth-runtime.cjs`. These use NestJS's existing `Test.createTestingModule()` utilities. No separate production testing module is needed.
 
 Frontend email/password authentication is implemented. Production deployment, OAuth, MFA, email-verification delivery and password-reset delivery remain outside the current implementation.
 
@@ -578,7 +581,7 @@ $cookieValue = (Read-Host "Session cookie value without the cookie name").Trim()
 $env:SUPPORT_TEST_COOKIE = "ai-support.session_token=$cookieValue"
 
 try {
-    node --test .\test\realtime-delivery.integration.cjs
+    node --test .\test\manual\realtime-delivery.integration.cjs
 } finally {
     Remove-Item Env:SUPPORT_TEST_COOKIE -ErrorAction SilentlyContinue
     Remove-Item Env:SUPPORT_TEST_TICKET_ID -ErrorAction SilentlyContinue
@@ -588,7 +591,7 @@ try {
 
 Use an existing ticket that is not closed and a session belonging to its owner, assigned agent, or an admin. Copy the complete signed cookie value from the login response without decoding it. This test writes a real message and activity record; it does not roll them back. Use a development test ticket. `SUPPORT_TEST_COOKIE` and `SUPPORT_TEST_TICKET_ID` are test-process inputs, not required application environment variables.
 
-From the repository root, the test path is `apps/api/test/realtime-delivery.integration.cjs`; inside `apps/api`, use `./test/realtime-delivery.integration.cjs`. Likewise, run `npm run start:dev` inside `apps/api`, or `npm run start:dev --workspace=apps/api` from the root.
+From the repository root, the test path is `apps/api/test/manual/realtime-delivery.integration.cjs`; inside `apps/api`, use `./test/manual/realtime-delivery.integration.cjs`. Likewise, run `npm run start:dev` inside `apps/api`, or `npm run start:dev --workspace=apps/api` from the root.
 
 If the test fails:
 
@@ -701,7 +704,7 @@ npm run build
 $env:SUPPORT_TEST_TICKET_ID = (Read-Host "Synthetic ticket UUID").Trim()
 $env:REDIS_URL = 'redis://127.0.0.1:6380'
 try {
-    node --test .\test\ai-worker.integration.cjs
+    node --test .\test\integration\ai\ai-worker.integration.cjs
 } finally {
     Remove-Item Env:SUPPORT_TEST_TICKET_ID -ErrorAction SilentlyContinue
     Remove-Item Env:REDIS_URL -ErrorAction SilentlyContinue
@@ -727,9 +730,9 @@ $env:SUPPORT_TEST_TICKET_ID = (Read-Host "Synthetic ticket UUID").Trim()
 $env:SUPPORT_TEST_COOKIE = Get-TestCookie 'Agent session token value'
 $env:SUPPORT_TEST_CUSTOMER_COOKIE = Get-TestCookie 'Customer session token value'
 try {
-    node --test .\test\ai-triage-review.integration.cjs
+    node --test .\test\manual\ai-triage-review.integration.cjs
     # Alternatively, with two pending reply drafts:
-    # node --test .\test\ai-reply-review.integration.cjs
+    # node --test .\test\manual\ai-reply-review.integration.cjs
 } finally {
     Remove-Item Env:SUPPORT_TEST_TICKET_ID -ErrorAction SilentlyContinue
     Remove-Item Env:SUPPORT_TEST_COOKIE -ErrorAction SilentlyContinue

@@ -80,7 +80,7 @@ Existing classification, performance, cost and review scripts accept the new raw
 From `apps/api`, no credentials or provider access are needed:
 
 ```powershell
-node -r ts-node/register --test test/evaluation-datasets.test.cjs
+node -r ts-node/register --test test/unit/evaluation-datasets.test.cjs
 ```
 
 Tests reuse the same Zod schemas and loader as the runners to validate original/default and holdout datasets, case counts, category balance, expected enum labels, sensitive-content preflight, filename hashes, duplicate-ID rejection and both CLI argument orders. No evaluation runner or model call is invoked by these tests.

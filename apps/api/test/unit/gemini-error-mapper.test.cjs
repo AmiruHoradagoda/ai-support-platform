@@ -2,7 +2,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { ApiError } = require('@google/genai');
 
-const { mapGeminiError } = require('../dist/ai/providers/gemini-error.mapper');
+const {
+  mapGeminiError,
+} = require('../../dist/ai/providers/gemini-error.mapper');
 
 const scenarios = [
   [429, 'PROVIDER_RATE_LIMIT', true],

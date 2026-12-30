@@ -1,8 +1,8 @@
 import { Controller, Get } from '@nestjs/common';
 
-import { Roles } from '../src/auth/decorators/roles.decorator';
-import { Public } from '../src/auth/decorators/public.decorator';
-import { ROLES } from '../src/auth/types/role';
+import { Roles } from '../../src/auth/decorators/roles.decorator';
+import { Public } from '../../src/auth/decorators/public.decorator';
+import { ROLES } from '../../src/auth/types/role';
 
 @Controller('testing/security')
 @Roles(ROLES.ADMIN)

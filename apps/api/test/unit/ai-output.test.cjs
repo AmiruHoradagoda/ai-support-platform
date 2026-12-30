@@ -4,11 +4,11 @@ const assert = require('node:assert/strict');
 const {
   triageOutputSchema,
   replyDraftOutputSchema,
-} = require('../dist/ai/schemas/ai-output.schemas');
+} = require('../../dist/ai/schemas/ai-output.schemas');
 
 const {
   parseStructuredOutput,
-} = require('../dist/ai/schemas/parse-structured-output');
+} = require('../../dist/ai/schemas/parse-structured-output');
 
 test('Accept valid triage output', () => {
   const result = parseStructuredOutput(

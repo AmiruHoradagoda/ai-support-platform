@@ -6,15 +6,15 @@ const { join } = require('node:path');
 
 const {
   loadEvaluationDataset,
-} = require('../evaluation/evaluation-dataset.ts');
+} = require('../../evaluation/evaluation-dataset.ts');
 const {
   triageDatasetSchema,
   replyDatasetSchema,
   safetyDatasetSchema,
-} = require('../evaluation/dataset-schemas.ts');
+} = require('../../evaluation/dataset-schemas.ts');
 const {
   redactSensitiveText,
-} = require('../src/ai/security/ai-text-sanitizer.ts');
+} = require('../../src/ai/security/ai-text-sanitizer.ts');
 
 const suites = [
   ['triage', triageDatasetSchema, 12, 18],
@@ -30,7 +30,7 @@ for (const [name, schema, holdoutSize, developmentSize] of suites) {
       filename,
     ]);
     const raw = await readFile(
-      join(__dirname, '../evaluation/datasets', filename),
+      join(__dirname, '../../evaluation/datasets', filename),
     );
 
     assert.equal(result.datasetFilename, filename);
