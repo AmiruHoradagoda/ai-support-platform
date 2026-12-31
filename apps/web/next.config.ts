@@ -1,11 +1,14 @@
 import type { NextConfig } from "next";
+import { resolve } from "node:path";
 
 const nextConfig: NextConfig = {
   output: "standalone",
 
-  outputFileTracingRoot: path.join(__dirname, "../.."),
+  outputFileTracingRoot: resolve(__dirname, "../.."),
+
   cacheComponents: true,
   partialPrefetching: true,
+
   turbopack: {
     rules: {
       "*.css": {
